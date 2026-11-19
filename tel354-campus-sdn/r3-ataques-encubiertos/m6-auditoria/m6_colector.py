@@ -122,10 +122,13 @@ TS_KARAF = re.compile(r"^(\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d)[,.](\d{3})")
 
 
 def _contencion(m):
-    nivel = re.search(r"-> (N\d)", m["res"])
-    nivel = nivel.group(1) if nivel else m["nivel"]
-    sesiones = [int(x) for x in re.findall(r"sesion (\d+)", m["obj"])]
-    ev = _ev("CONTENCION_APLICADA" if nivel in ("N1", "N2") else "INCIDENTE_REGISTRADO",
+    # La decision final es el ultimo N0-N2 de la parte derecha; el de los corchetes es el estado previo.
+    niveles = re.findall(r"\bN[0-2]\b", m["obj"]) or re.findall(r"-> (N[0-2])", m["res"])
+    nivel = niveles[-1] if niveles else m["nivel"]
+    sesiones = [int(x) for x in re.findall(r"sesion (\d+)", m["obj"])] or \
+               [int(x) for x in re.findall(r"sesion (\d+)", m["sosp"])]
+    aplicada = nivel in ("N1", "N2") and m["modo"] == "ACTIVO"
+    ev = _ev("CONTENCION_APLICADA" if aplicada else "INCIDENTE_REGISTRADO",
              sesiones[0] if sesiones else None, m["u"], incidente_id=int(m["inc"]), nivel=nivel,
              tipo=m["tipo"], nivel_ataque=m["na"], criticidad=m["crit"], modo=m["modo"],
              sesiones=sesiones or None, sospecha=m["sosp"])
