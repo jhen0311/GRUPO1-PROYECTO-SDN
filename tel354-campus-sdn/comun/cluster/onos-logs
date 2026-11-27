@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# =====================================================================
+# Log de las tres instancias juntas, con el nombre de cada una al inicio.
+# cluster.sh crear la copia en /usr/local/bin.
+#   onos-logs "M7|M8"          últimos 10 min, filtrado (regex de grep -E)
+#   onos-logs "M1|M5" 30       últimos 30 min
+#   onos-logs -f "M1|M2"       en vivo (Ctrl+C para salir)
+# =====================================================================
+SEGUIR=""; [ "${1:-}" = "-f" ] && { SEGUIR=1; shift; }
+PATRON=${1:-.}; MIN=${2:-10}
+if [ -n "$SEGUIR" ]; then
+  for n in 1 2 3; do
+    docker logs -f --since 1s "onos-$n" 2>&1 | grep --line-buffered -E "$PATRON" | sed -u "s/^/onos-$n  /" &
+  done
+  trap 'kill $(jobs -p) 2>/dev/null' INT TERM EXIT
+  wait
+else
+  for n in 1 2 3; do
+    docker logs --since "${MIN}m" "onos-$n" 2>&1 | grep -E "$PATRON" | sed "s/^/onos-$n  /"
+  done
+fi

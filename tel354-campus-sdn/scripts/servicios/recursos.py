@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """
 Levanta un servicio TCP por cada fila de la tabla `recurso` (AVZ07, Tabla 23),
-en la IP y el puerto del diseño. Corre en el host svc, que tiene esas IP como alias.
+en la IP y el puerto del diseño. Corre en el host svc, que tiene esas IP como alias, o en S-RECURSOS y S-CURSOS
+(cada VM levanta los de sus IP y omite los de la otra).
 
 - puertos web (443, 8181, 8000, 80): responde HTTP 200 con el nombre del recurso
 - puerto 22: envía un banner tipo SSH
@@ -10,7 +11,7 @@ La BD real del modelo (10.200.0.12:5432) no se toca: es PostgreSQL.
 
 Uso (dentro de svc): python3 scripts/servicios/recursos.py --json /run/tel354_recursos.json
 """
-import argparse, json, socket, threading
+import argparse, errno, json, socket, threading
 
 WEB = {80, 443, 8000, 8080, 8181}
 
@@ -52,7 +53,10 @@ def main():
         try:
             s.bind((ip, puerto))
         except OSError as e:
-            print(f"[error] {nombre} {ip}:{puerto}: {e}")
+            if e.errno == errno.EADDRNOTAVAIL:      # la IP es de otra VM (S-RECURSOS o S-CURSOS)
+                print(f"[otra VM] {nombre} {ip}:{puerto}")
+            else:
+                print(f"[error] {nombre} {ip}:{puerto}: {e}")
             continue
         s.listen(16)
         threading.Thread(target=atender, args=(s, nombre, puerto), daemon=True).start()

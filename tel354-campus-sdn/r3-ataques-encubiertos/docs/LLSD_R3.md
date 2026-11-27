@@ -129,7 +129,7 @@ ONOS 1.13 construye el identificador de cada regla a partir de la cookie y asign
 |---|---|---|---|---|
 | appId de la app dueña | 0x01 régimen base | identificador de la regla base | 0 | 900, 800, 600, 10 |
 | appId de M1 | 0x02 sesión | sesion.id | índice: 0 = 525, 1 = 505, 2 = 520, 3 = 200, 4 = 190, 5… = 110 | Reglas de la sesión |
-| appId de M2 | 0x02 sesión | sesion.id | contador cíclico (0–255) | DROP 150 |
+| appId de M2 | 0x02 sesión | sesion.id | contador cíclico (0–127) para el DROP 150; 128–255 para las 110 de carrera (inscripción posterior al inicio de la sesión) | DROP 150 y 110 de carrera |
 | appId de M2 | 0x03 rol | recurso.id | código de rol k | Permisos 100 |
 | appId de M2 | 0x04 común | identificador de la regla | 0 | 60, 58, 57, 55, 50, 0 |
 | appId de M8 | 0x05 camino | identificador del camino | 0 | Tabla 2 fija y core |
@@ -184,7 +184,7 @@ tel354-api exporta las interfaces de la Tabla 8. Cada app registra su implementa
 | CounterDelta | M3 | M5 | Lectura con aumento del contador de una regla vigilada | flowId, dpid, Δpaquetes, intervalo |
 | ContainmentApplied / ContainmentLifted | M5 | M1, M6 | Cambio de nivel N0–N2 o cierre del incidente | incidente, sesiones, nivel, expira_en |
 | QuarantineConfirmed | M5 | M1, M6 | Sanción insertada en cuarentena | incidente, usuario, fin de la sanción |
-| IdsAlert (posterior) | API REST | M4a, M6 | Alerta de Suricata | firma, prioridad, origen, destino, puerto |
+| IdsAlert | API REST de M4a (`POST /onos/campus-ids/v1/alertas`) | M4a, M6 | Alerta de Suricata | firma, prioridad, origen, destino, puerto |
 
 *Tabla 9. Eventos que intervienen en R3*
 
@@ -464,7 +464,7 @@ ArpProbe no se registra uno por uno, porque un barrido produciría una fila por 
 
 TI consulta y resuelve los incidentes con IncidentAdminService, por dos vías que ejecutan el mismo código (R3-D10).
 
-**API REST.** Es la interfaz formal: la usan herramientas de TI (un SIEM, un tablero o scripts) y es el punto de entrada de las alertas del IDS. M5 la publica como recurso web de ONOS (AbstractWebResource, contexto `/onos/campus`), con la autenticación de la API de ONOS.
+**API REST.** Es la interfaz formal: la usan herramientas de TI (un SIEM, un tablero o scripts) y M5 la publica como recurso web de ONOS (AbstractWebResource, contexto `/onos/campus`), con la autenticación de la API de ONOS. [Las alertas del IDS entran por un recurso web propio de M4a (contexto `/onos/campus-ids`, misma autenticación), para no modificar M5 ni `tel354-api` (13/11/2026).]{.mark}
 
 > GET /onos/campus/v1/incidentes?estado=EN_INVESTIGACION # incidentes abiertos
 >
@@ -734,7 +734,7 @@ Se usa la topología base (`campus_topo_demo.py`) en modo automático, con los s
 | Hosts | h1 (alumno.demo, as1), h2 (docente.demo, as1), h3 (ti.demo, as2), h4 (jp.demo o sancion.demo, as2) |
 | Umbrales | Tabla 5, con θ~F~ = 3 |
 | Herramientas en los hosts | nmap, hping3, dsniff (arpspoof), python3-scapy, curl (se añaden a `instalar_dependencias.sh`) |
-| Carpeta del repositorio | `r3-ataques-encubiertos/`: `onos-app-m2/`, `onos-app-m3/`, `onos-app-m4a/`, `onos-app-m5/`, `onos-app-m6/`, `tests/` |
+| Carpeta del repositorio | `r3-ataques-encubiertos/`: `onos-app-m3/`, `onos-app-m4a/`, `onos-app-m5/`, `m6-auditoria/` (M6 provisional, fuera de ONOS), `tests/`; M2 en `r2-autorizacion/onos-app-m2/` |
 | Bundle común | `comun/tel354-api/` |
 
 *Tabla 24. Elementos de la maqueta de R3*

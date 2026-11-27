@@ -2,6 +2,11 @@
 server campus-inner {
 	authorize {
 		filter_username
+		# R1-03: cuenta bloqueada por intentos fallidos -> rechazo sin probar la clave en LDAP
+		# (mismo Access-Reject que una clave errada; 07_bloqueo.sql)
+		if ("%{sql:SELECT campus_cuenta_bloqueada('%{User-Name}')}" == "t") {
+			reject
+		}
 		ldap
 		if ((ok || updated) && &User-Password) {
 			update control {
@@ -32,12 +37,20 @@ server campus-inner {
 				&Session-Timeout := "%{3}"
 				&PUCP-Max-Sessions := "%{4}"
 			}
+			# R1-03: login correcto, se reinicia el contador de fallos
+			update request {
+				&Tmp-String-1 := "%{sql:SELECT campus_login_exitoso('%{User-Name}')}"
+			}
 		}
 		else {
 			reject
 		}
 
 		Post-Auth-Type REJECT {
+			# R1-03: suma el fallo; al quinto en 600 s bloquea la cuenta 900 s
+			update request {
+				&Tmp-String-1 := "%{sql:SELECT campus_registrar_fallo('%{User-Name}')}"
+			}
 			attr_filter.access_reject
 		}
 	}
