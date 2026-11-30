@@ -107,6 +107,7 @@ GW=$(awk '/option routers/ {gsub(";",""); g=$3} END {print g}' "$RAIZ_SIS/run/dh
 if [ -n "$GW" ] && ! ip -4 route show default | grep -q "dev $IF"; then
   ip route replace 10.0.0.0/8 via "$GW" dev "$IF"
 fi
+registrar_dns "$IF" "$RAIZ_SIS/run/dhclient-$IF.leases"   # v10.1 (C5): el DNS, después de la ruta
 
 # P8: si M1 rebota el puerto y vuelve a pedir la identidad (p. ej., paso a Cuarentena), wpa_cli
 # ejecuta wpa_accion.sh al completarse 802.1X y el host renueva su IP sin intervención.

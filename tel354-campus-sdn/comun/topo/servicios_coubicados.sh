@@ -28,7 +28,7 @@ ip addr flush dev "$IF"
 ip link set "$IF" up
 for ip in $IP_NAS $IP_GESTION $IP_KEA $IP_DNS $IP_RADIUS $IP_LDAP $IP_PG $IP_CAMPUS_VIRTUAL $IP_BIBLIOTECA \
           $IP_BD_ACADEMICA $IP_BD_ADMINISTRATIVA $IP_LAB_TEL354 $IP_NUBE_TEL141 $IP_CURSO3; do
-  ip addr add "$ip/24" dev "$IF"
+  ip addr replace "$ip/24" dev "$IF"   # v10 (C1): varios recursos comparten IP; replace no falla al repetirla
 done
 ip route replace 10.0.0.0/8 via 10.200.0.1 dev "$IF"
 ip neigh replace 10.200.0.1 lladdr "$MAC_GW" dev "$IF" nud permanent

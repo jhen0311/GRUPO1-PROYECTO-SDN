@@ -35,10 +35,9 @@ public class M5Config extends Config<ApplicationId> {
                     .agregar("10.200.0.0/24", Criticidad.CRITICO)      // servicios de red
                     .agregar("10.200.3.0/24", Criticidad.CRITICO)      // identidad (RADIUS, LDAP, PostgreSQL)
                     .agregar("172.16.0.0/16", Criticidad.CRITICO)      // plano de control
-                    .agregar("10.200.1.10/32", Criticidad.CRITICO)     // Campus Virtual
-                    .agregar("10.200.1.20/32", Criticidad.MENOR)       // Biblioteca
-                    .agregar("10.200.1.30/32", Criticidad.MAYOR)       // BD académica
-                    .agregar("10.200.1.40/32", Criticidad.MAYOR)       // BD administrativa
+                    // v10 (C1): una IP por servidor. S-RECURSOS aloja Campus Virtual, Biblioteca y las
+                    // dos BD; la criticidad es la del servidor (la de su servicio más crítico)
+                    .agregar("10.200.1.10/32", Criticidad.CRITICO)     // S-RECURSOS
                     .agregar("10.200.2.0/24", Criticidad.MENOR);       // servidores de cursos
         }
     }

@@ -14,6 +14,12 @@ public final class Regla {
 
     /** Valor de {@link #vlan} que significa «cualquier VLAN presente» (OFPVID_PRESENT). */
     public static final int VLAN_PRESENTE = -1;
+    /**
+     * Valor de {@link #vlan} que significa «trama sin VLAN» (OFPVID_NONE; en OVS, vlan_tci=0x0000/0x1fff).
+     * v10 (C2): lo exigen las reglas del core que hacen push VLAN, para que nunca apilen una
+     * segunda etiqueta sobre una trama que ya trae una.
+     */
+    public static final int VLAN_NINGUNA = -2;
     /** Valor de {@link #salida} que significa el controlador. */
     public static final int CONTROLADOR = -1;
 
@@ -76,7 +82,7 @@ public final class Regla {
     public String toString() {
         StringBuilder m = new StringBuilder();
         if (puertoEntrada != null) { m.append("in_port=").append(puertoEntrada).append(' '); }
-        if (vlan != null) { m.append("vlan=").append(vlan == VLAN_PRESENTE ? "presente" : vlan).append(' '); }
+        if (vlan != null) { m.append("vlan=").append(vlan == VLAN_PRESENTE ? "presente" : vlan == VLAN_NINGUNA ? "ninguna" : vlan).append(' '); }
         if (ethType != null) { m.append(String.format("eth_type=0x%04x ", ethType)); }
         if (ipDestino != null) { m.append("ip_dst=").append(ipDestino).append(' '); }
         StringBuilder a = new StringBuilder();

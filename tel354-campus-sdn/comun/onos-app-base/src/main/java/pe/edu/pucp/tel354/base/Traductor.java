@@ -28,7 +28,8 @@ final class Traductor {
             s.matchInPort(PortNumber.portNumber(r.puertoEntrada));
         }
         if (r.vlan != null) {
-            s.matchVlanId(r.vlan == Regla.VLAN_PRESENTE ? VlanId.ANY : VlanId.vlanId(r.vlan.shortValue()));
+            s.matchVlanId(r.vlan == Regla.VLAN_PRESENTE ? VlanId.ANY
+                          : r.vlan == Regla.VLAN_NINGUNA ? VlanId.NONE : VlanId.vlanId(r.vlan.shortValue()));
         }
         if (r.ethType != null) {
             s.matchEthType((short) r.ethType.intValue());

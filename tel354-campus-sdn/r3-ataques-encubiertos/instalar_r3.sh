@@ -11,6 +11,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 source ../comun/config/${TEL354_ENV:-slice.env}   # piloto: slice.env; una instancia: TEL354_ENV=una_instancia.env
+source ../comun/lib/reinstalar_app.sh
 SIN=""
 [ "${1:-}" = "--sin-compilar" ] && { SIN=--sin-compilar; shift; }
 APPS=${*:-m2 m3 m4a m5}
@@ -20,9 +21,7 @@ for m in $APPS; do
   if [ "$m" = "m2" ]; then bash ../r2-autorizacion/onos-app-m2/instalar_m2.sh $SIN; continue; fi
   [ -n "$SIN" ] || (cd onos-app-$m && mvn -q clean install -DskipTests -Dcheckstyle.skip)
   OAR=onos-app-$m/target/tel354-$m-2.0.0.oar
-  curl -s -u "$ONOS_AUTH" -X DELETE "$ONOS_URL/applications/tel354.$m" >/dev/null 2>&1 || true
-  curl -sf -u "$ONOS_AUTH" -X POST -H "Content-Type: application/octet-stream" \
-       "$ONOS_URL/applications?activate=true" --data-binary @"$OAR" >/dev/null && echo "tel354.$m instalada y activa"
+  reinstalar_app "tel354.$m" "$OAR"           # v10.2: espera la desinstalación y reintenta
 done
 curl -sf -u "$ONOS_AUTH" -X POST -H "Content-Type: application/json" \
      "$ONOS_URL/network/configuration" -d @config/r3-netcfg.json >/dev/null && echo "r3-netcfg.json cargada"

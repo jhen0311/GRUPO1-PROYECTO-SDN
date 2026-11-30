@@ -67,7 +67,7 @@ python3 r3-ataques-encubiertos/m6-auditoria/m6_colector.py --archivo /tmp/onos1.
 |---|---|---|---|
 | M6-1 | Unitarias | `python3 r3-ataques-encubiertos/m6-auditoria/tests/test_m6.py` | 14 pruebas OK |
 | M6-2 | Login | `entrar.sh h1` | `AUTH_ACEPTADA`, `SESION_AUTENTICADA`, `SESION_ACTIVA` |
-| M6-3 | Denegación (M2) | Alumno: `curl -m 3 http://10.200.1.30:5432` | `AUTORIZACION_DENEGADA` con ip_dst y puerto |
+| M6-3 | Denegación (M2) | Alumno: `curl -m 3 http://10.200.1.10:5432` | `AUTORIZACION_DENEGADA` con ip_dst y puerto |
 | M6-4 | Suplantación | `arpspoof` hacia el gateway | `SUPLANTACION` inequívoca |
 | M6-5 | Incidente | `ataque.py` y `tel354:incidente-confirmar` | `SOSPECHA`, `CONTENCION_APLICADA`, `CUARENTENA`, `ADMIN_INCIDENTE` |
 | M6-6 | Caída de la BD | Detener PostgreSQL 1 min y reanudar | Las filas del minuto aparecen al volver |

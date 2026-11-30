@@ -22,6 +22,7 @@ CONNECTED)
   if [ -n "$GW" ] && ! ip -4 route show default | grep -q "dev $IF"; then
     ip route replace 10.0.0.0/8 via "$GW" dev "$IF"
   fi
+  registrar_dns "$IF" "$RAIZ_SIS/run/dhclient-$IF.leases"   # v10.1 (C5)
   ip -br -4 addr show dev "$IF" >> "$LOG"
   ;;
 DISCONNECTED)

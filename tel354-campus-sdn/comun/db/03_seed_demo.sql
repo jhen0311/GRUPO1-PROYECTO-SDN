@@ -29,7 +29,7 @@ INSERT INTO ciclo (codigo, inicio, fin) VALUES ('2026-2', '2026-08-17', '2026-12
 INSERT INTO curso (codigo, nombre) VALUES
  ('TEL354', 'Redes Definidas por Software'),
  ('TEL141', 'Computación en la Nube'),
- ('CUR03',  'Curso 3 del piloto (S-CURSOS, 10.200.2.30)');
+ ('CUR03',  'Curso 3 del piloto (S-CURSOS, 10.200.2.10:8000)');
 
 -- Usuarios: uid_ldap = identidad interna del túnel EAP-TTLS
 INSERT INTO usuario (codigo, uid_ldap, nombres, rol_base_id, estado) VALUES
@@ -53,15 +53,16 @@ INSERT INTO inscripcion (usuario_id, curso_id, ciclo_id, tipo) VALUES
 -- Recursos: una fila por servicio (IP, protocolo, puerto)
 INSERT INTO recurso (nombre, ip, protocolo, puerto, curso_id) VALUES
  -- LAB6, Tabla 2: S-RECURSOS (10.200.1.0/24), S-CURSOS (10.200.2.0/24), S-SERVICIOS (10.200.0.5)
+ -- v10 (C1): una IP por servidor; el recurso se distingue por el puerto
  ('Campus Virtual (HTTPS)',      '10.200.1.10', 'TCP',  443, NULL),
  ('Campus Virtual (SSH)',        '10.200.1.10', 'TCP',   22, NULL),
- ('Biblioteca (HTTPS)',          '10.200.1.20', 'TCP',  443, NULL),
+ ('Biblioteca (HTTPS)',          '10.200.1.10', 'TCP', 8443, NULL),
  ('Lab SDN TEL354 (ONOS GUI)',   '10.200.2.10', 'TCP', 8181, (SELECT id FROM curso WHERE codigo='TEL354')),
  ('Lab SDN TEL354 (SSH)',        '10.200.2.10', 'TCP',   22, NULL),
- ('Nube TEL141 (Horizon)',       '10.200.2.20', 'TCP',  443, (SELECT id FROM curso WHERE codigo='TEL141')),
- ('Curso 3 (web)',               '10.200.2.30', 'TCP', 8000, (SELECT id FROM curso WHERE codigo='CUR03')),
- ('BD académica',                '10.200.1.30', 'TCP', 5432, NULL),
- ('BD administrativa',           '10.200.1.40', 'TCP', 5432, NULL),
+ ('Nube TEL141 (Horizon)',       '10.200.2.10', 'TCP',  443, (SELECT id FROM curso WHERE codigo='TEL141')),
+ ('Curso 3 (web)',               '10.200.2.10', 'TCP', 8000, (SELECT id FROM curso WHERE codigo='CUR03')),
+ ('BD académica',                '10.200.1.10', 'TCP', 5432, NULL),
+ ('BD administrativa',           '10.200.1.10', 'TCP', 5433, NULL),
  ('Gestión VM de servicios',     '10.200.0.5',  'TCP',   22, NULL);
 INSERT INTO permiso_rol (rol_id, recurso_id)
 SELECT r.id, rc.id FROM rol r, recurso rc WHERE (r.nombre, rc.nombre) IN (

@@ -16,4 +16,14 @@ tel354_gestion=$(head -1 /etc/tel354/if_gestion 2>/dev/null | tr -d '[:space:]')
 tel354_gestion=${tel354_gestion:-ens3}
 if [ "$interface" != "$tel354_gestion" ] && ip -o link show dev "$tel354_gestion" >/dev/null 2>&1; then
   unset new_routers
+  # v10.2 (C5): con systemd-resolved, el DNS de la interfaz de datos no se registra durante el DHCP,
+  # sino en login.sh y wpa_accion.sh después de agregar la ruta 10.0.0.0/8 (registrar_dns, interfaz.sh).
+  # En Ubuntu lo registraba el exit hook «resolved» (resolvectl dns "$ifindex" $DNS, con
+  # DNS="$new_domain_name_servers") antes de la ruta; sin esas variables no registra nada. Los hooks
+  # corren en el mismo shell, así que el unset de este enter hook llega al exit hook. El lease (de
+  # donde lo lee registrar_dns) no cambia.
+  if command -v resolvectl >/dev/null 2>&1 && readlink /etc/resolv.conf 2>/dev/null | grep -q "systemd/resolve"; then
+    make_resolv_conf() { :; }
+    unset new_domain_name_servers new_domain_search new_domain_name
+  fi
 fi

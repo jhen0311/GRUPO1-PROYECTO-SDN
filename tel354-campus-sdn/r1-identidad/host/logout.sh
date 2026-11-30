@@ -37,6 +37,7 @@ if [ -f "$RAIZ_SIS/run/dhclient-$IF.pid" ]; then
   rm -f "$RAIZ_SIS/run/dhclient-$IF.pid"
 fi
 limpiar_ipv4 "$IF"
+retirar_dns "$IF"                       # v10.1 (C5)
 ip neigh flush dev "$IF" 2>/dev/null   # como al desconectar el cable: se olvida la MAC del gateway
 comprobar_gestion "$GESTION_ANTES"
 [ $SILENCIO -eq 1 ] || echo "Sesión cerrada en $IF."

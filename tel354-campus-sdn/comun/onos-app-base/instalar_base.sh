@@ -59,12 +59,29 @@ echo "=== Instalando y activando $APP"
 # M1 (y con él M5) requiere tel354.base: retirarla los desinstala. Hay que reinstalarlos después.
 if curl -sf -u "$ONOS_AUTH" "$ONOS_URL/applications/$APP" >/dev/null; then
   curl -sf -u "$ONOS_AUTH" -X DELETE "$ONOS_URL/applications/$APP" >/dev/null
-  echo "versión anterior retirada: reinstalar M1, M3 y M5"
+  echo "versión anterior retirada: después reinstalar M1, M2, M4a y M5 (dependen de tel354.base)"
+  # v10.1: en el clúster, la desinstalación tarda en propagarse; instalar antes de que termine
+  # hacía fallar el POST en silencio. Se espera a que ONOS confirme que la app ya no existe.
+  for _ in $(seq 30); do
+    curl -sf -u "$ONOS_AUTH" "$ONOS_URL/applications/$APP" >/dev/null || break
+    sleep 1
+  done
   sleep 3
 fi
-curl -sf -u "$ONOS_AUTH" -X POST -H "Content-Type: application/octet-stream" \
-     "$ONOS_URL/applications?activate=true" --data-binary @"$OAR" >/dev/null && echo "instalada y activa"
-sleep 3
-curl -sf -u "$ONOS_AUTH" "$ONOS_URL/applications/$APP" | python3 -c \
-  'import json,sys; a=json.load(sys.stdin); print("Estado:", a.get("state"), "| versión", a.get("version"))'
+# v10.1: hasta tres intentos, mostrando la respuesta de ONOS si falla
+for intento in 1 2 3; do
+  RESP=$(curl -s -w '\n%{http_code}' -u "$ONOS_AUTH" -X POST -H "Content-Type: application/octet-stream" \
+         "$ONOS_URL/applications?activate=true" --data-binary @"$OAR") || true
+  COD=$(tail -1 <<<"$RESP")
+  if [ "$COD" = "200" ] || [ "$COD" = "201" ]; then echo "instalada y activa"; break; fi
+  echo "intento $intento: ONOS respondió $COD: $(head -c 300 <<<"$RESP" | head -1)"
+  sleep 5
+done
+for _ in $(seq 10); do
+  EST=$(curl -sf -u "$ONOS_AUTH" "$ONOS_URL/applications/$APP" 2>/dev/null | python3 -c \
+        'import json,sys; a=json.load(sys.stdin); print(a.get("state"), "| versión", a.get("version"))' 2>/dev/null) || true
+  [ -n "$EST" ] && break
+  sleep 2
+done
+echo "Estado: ${EST:-tel354.base no aparece en ONOS (revisar: onos-cli 1 \"apps -s\")}"
 echo "En la consola de ONOS:  tel354:base   y   tel354:base -r"

@@ -85,3 +85,27 @@ avisar_gestion_caida() {
     echo "       Recuperarla con: networkctl reconfigure $IF_GESTION   (o: dhclient -v $IF_GESTION)" >&2
   fi
 }
+
+# v10.1/v10.2 (C5): DNS del lease registrado DESPUÉS de la ruta 10.0.0.0/8.
+# Con systemd-resolved, dhclient registraba el DNS en el mismo instante en que recibía la IP, antes
+# de que exista la ruta; resolved envía sus consultas amarradas a la interfaz y, sin ruta, Linux
+# asume que 10.200.0.14 está en el mismo enlace y lo busca por ARP (ArpProbe en M1, entrada FAILED
+# en ip neigh y un destino falso para la detección de escaneo de red de M4a). El hook de dhclient
+# impide que el exit hook «resolved» de Ubuntu registre el DNS en la interfaz de datos; lo hacen login.sh y wpa_accion.sh con estas
+# funciones, después de la ruta. Sin systemd-resolved (Kali) o en Mininet no hacen nada.
+usa_resolved() {
+  case "${1:-}" in h[0-9]*-eth*) return 1 ;; esac
+  command -v resolvectl >/dev/null 2>&1 && readlink /etc/resolv.conf 2>/dev/null | grep -q "systemd/resolve"
+}
+registrar_dns() {   # registrar_dns <interfaz> <archivo de leases>
+  usa_resolved "$1" || return 0
+  local dns
+  dns=$(awk '/option domain-name-servers/ {gsub(";",""); sub(/.*domain-name-servers[ \t]+/,""); d=$0} END {print d}' "$2" 2>/dev/null)
+  [ -n "$dns" ] || return 0
+  rm -f "/run/systemd/resolved.conf.d/isc-dhcp-v4-$1.conf" 2>/dev/null
+  resolvectl dns "$1" ${dns//,/ } 2>/dev/null
+}
+retirar_dns() {     # retirar_dns <interfaz>
+  usa_resolved "$1" || return 0
+  resolvectl revert "$1" 2>/dev/null || true
+}

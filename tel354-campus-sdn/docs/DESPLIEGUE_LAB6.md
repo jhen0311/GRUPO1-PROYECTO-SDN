@@ -410,7 +410,7 @@ Para ver el paquete en el servidor y en el IDS: en S-RECURSOS, `timeout 20 tcpdu
 
 ### A4. Denegación (M2) e instalación de reglas bajo demanda
 
-En Ubuntu-1, `curl -s -m 3 http://10.200.1.30:5432/` (no permitido al alumno). En el log: `M2: AuthorizationDenied`. En SW-A1, `ovs-ofctl -O OpenFlow13 dump-flows br0 table=1 | grep priority=150`: un DROP 150 de 8 s desde la IP de Ubuntu-1 hacia 10.200.1.30:5432. A los 8 s desaparece.
+En Ubuntu-1, `curl -s -m 3 http://10.200.1.10:5432/` (no permitido al alumno). En el log: `M2: AuthorizationDenied`. En SW-A1, `ovs-ofctl -O OpenFlow13 dump-flows br0 table=1 | grep priority=150`: un DROP 150 de 8 s desde la IP de Ubuntu-1 hacia 10.200.1.10:5432 (BD académica). A los 8 s desaparece.
 
 ### A5. Monitoreo
 

@@ -60,7 +60,7 @@ bash r2-autorizacion/onos-app-m2/instalar_m2.sh --migrar     # la primera vez: r
 | M2-1 | Núcleo | `bash r2-autorizacion/onos-app-m2/probar_m2.sh` | `Todo OK` |
 | M2-2 | Tabla 1 al detectar el switch | `tel354:m2` y `ovs-ofctl -O OpenFlow13 dump-flows <sw> table=1` | 21/21 en cada switch de acceso (13 permisos + 8 comunes), meters captura y cuarentena |
 | M2-3 | R2 sin cambios | `bateria_r2.py` desde cada host | Precisión y alcance del 100 % |
-| M2-4 | Denegación | Alumno: `curl -m 3 http://10.200.1.30:5432` | Regla 150 de 8 s en la Tabla 1 y `M2: AuthorizationDenied` en el log |
+| M2-4 | Denegación | Alumno: `curl -m 3 http://10.200.1.10:5432` | Regla 150 de 8 s en la Tabla 1 y `M2: AuthorizationDenied` en el log |
 | M2-5 | policy_changed | `INSERT INTO permiso_rol ...` (como postgres) | `M2: policy_changed ...` y `+1 -0` en cada switch, sin correr scripts |
 | M2-6 | Switch nuevo | Fila en `switch_acceso` y conectar el switch | M7 pone su régimen y M2 su Tabla 1 (antes quedaba sin ella) |
 | M2-7 | Cierre de sesión | `logout.sh` con un DROP vigente | `M2: sesión N cerrada: k reglas de M2 retiradas` |

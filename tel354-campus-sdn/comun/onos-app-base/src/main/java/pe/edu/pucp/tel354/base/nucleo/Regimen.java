@@ -22,8 +22,8 @@ import java.util.Map;
  * Core
  *   M8  210  VLAN 100+N, IPv4 -> puerto de N                       (por pabellón)
  *       210  VLAN 999, IPv4 a 10.(112+N).0.0/16 -> puerto de N
- *       205  IPv4 a 10.(112+N).0.0/16 -> push VLAN 999, puerto de N
- *       200  IPv4 a 10.(16k+N).0.0/16 -> push VLAN 100+N, puerto de N  (k = 1..6)
+ *       205  sin VLAN, IPv4 a 10.(112+N).0.0/16 -> push VLAN 999, puerto de N
+ *       200  sin VLAN, IPv4 a 10.(16k+N).0.0/16 -> push VLAN 100+N, puerto de N  (k = 1..6)
  *       200  IPv4 al prefijo de un destino fijo -> [MAC], su puerto [+ espejo al IDS]
  *       190  resto de IPv4 -> salida por defecto [+ espejo]   (solo con dos cores)
  *         0  drop
@@ -33,6 +33,11 @@ import java.util.Map;
  * acceso = H + 5 reglas y H meters; core = 9P + D + 1 reglas (+1 con salida por defecto). Con dos
  * cores, cada core tiene las 9 reglas de todos los pabellones: las de un pabellón que cuelga del
  * otro core salen por el enlace entre cores.
+ *
+ * v10 (C2): las reglas que hacen push VLAN (205 y las 200 de pools) exigen trama sin VLAN. Así, como
+ * máximo hay una etiqueta en el core por construcción, sin depender de que las 210 (mayor
+ * prioridad) atrapen antes lo etiquetado: una trama con una VLAN desconocida no cumple ninguna y
+ * termina en la 190 o en el drop. El número de reglas no cambia.
  */
 public final class Regimen {
 
@@ -126,10 +131,10 @@ public final class Regimen {
             r.add(new Regla(Regla.Modulo.M8, 0, P_CORE_TRANSITO, n, 0).conVlan(vlan).eth(ETH_IPV4).salir(p));
             r.add(new Regla(Regla.Modulo.M8, 0, P_CORE_TRANSITO, n, 1).conVlan(Pipeline.VLAN_CUARENTENA)
                           .eth(ETH_IPV4).haciaIp(cuarentena).salir(p));
-            r.add(new Regla(Regla.Modulo.M8, 0, P_CORE_CUARENTENA, n, 0).eth(ETH_IPV4).haciaIp(cuarentena)
-                          .push(Pipeline.VLAN_CUARENTENA).salir(p));
+            r.add(new Regla(Regla.Modulo.M8, 0, P_CORE_CUARENTENA, n, 0).conVlan(Regla.VLAN_NINGUNA).eth(ETH_IPV4)
+                          .haciaIp(cuarentena).push(Pipeline.VLAN_CUARENTENA).salir(p));
             for (int k = 1; k < Pipeline.K_CUARENTENA; k++) {
-                r.add(new Regla(Regla.Modulo.M8, 0, P_CORE_RETORNO, n, k).eth(ETH_IPV4)
+                r.add(new Regla(Regla.Modulo.M8, 0, P_CORE_RETORNO, n, k).conVlan(Regla.VLAN_NINGUNA).eth(ETH_IPV4)
                               .haciaIp("10." + (16 * k + n) + ".0.0/16").push(vlan).salir(p));
             }
         }

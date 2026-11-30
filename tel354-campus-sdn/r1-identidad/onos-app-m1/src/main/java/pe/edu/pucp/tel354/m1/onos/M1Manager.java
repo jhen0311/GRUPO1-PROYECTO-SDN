@@ -205,6 +205,7 @@ public class M1Manager implements SessionService, M1Consola {
             Thread.currentThread().interrupt();
         }
         detenerNucleo(appDesactivada);
+        plataforma.encenderPendientes();   // v10.1: ningún puerto queda apagado por un rebote interrumpido
         temporizador.shutdownNow();
         if (appDesactivada) {
             flowRuleService.removeFlowRulesById(appId);

@@ -74,6 +74,10 @@ public final class RegimenPrueba {
         core.forEach(r -> System.out.println("    " + r));
         verificar(core.size() == 20, "core con P = 2 y D = 1: 20 reglas (" + core.size() + ")");
         verificar(unicas(core), "cookies únicas en el core");
+        // v10 (C2): toda regla del core que pone una VLAN exige trama sin VLAN (como máximo un tag)
+        verificar(core.stream().filter(x -> x.pushVlan).allMatch(x -> x.vlan != null && x.vlan == Regla.VLAN_NINGUNA)
+                  && core.stream().filter(x -> x.pushVlan).count() == 7L * pab.size(),
+                  "las 7P reglas con push VLAN (205 y 200 de pools) exigen trama sin VLAN");
 
         System.out.println("== Fórmulas (independientes del número de usuarios)");
         boolean okAcc = true;

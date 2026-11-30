@@ -33,11 +33,7 @@ curl -sf -u "$ONOS_AUTH" -X POST -H "Content-Type: application/json" \
      "$ONOS_URL/network/configuration" -d @"$NETCFG" && echo "cargada ($NETCFG)"
 
 echo "=== Instalando y activando $APP"
-curl -s -u "$ONOS_AUTH" -X DELETE "$ONOS_URL/applications/$APP" >/dev/null 2>&1 || true
-curl -sf -u "$ONOS_AUTH" -X POST -H "Content-Type: application/octet-stream" \
-     "$ONOS_URL/applications?activate=true" --data-binary @"$OAR" >/dev/null && echo "instalada y activa"
-
-sleep 3
-curl -sf -u "$ONOS_AUTH" "$ONOS_URL/applications/$APP" | python3 -c \
-  'import json,sys; a=json.load(sys.stdin); print("Estado:", a.get("state"), "| versión", a.get("version"))'
+source ../../comun/lib/reinstalar_app.sh      # v10.2: espera la desinstalación y reintenta
+reinstalar_app "$APP" "$OAR"
+echo "Reinstalar M1 retira M2, M4a y M5 (dependen de M1): bash r3-ataques-encubiertos/instalar_r3.sh --sin-compilar m2 m4a m5"
 echo "En la consola de cada instancia:  apps -s -a | grep tel354   y   log:tail | grep M1"

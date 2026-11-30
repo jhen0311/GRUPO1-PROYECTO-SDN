@@ -29,11 +29,7 @@ curl -sf -u "$ONOS_AUTH" -X POST -H "Content-Type: application/json" \
      "$ONOS_URL/network/configuration" -d @../config/r3-netcfg.json && echo "cargada"
 
 echo "=== Instalando y activando $APP"
-curl -s -u "$ONOS_AUTH" -X DELETE "$ONOS_URL/applications/$APP" >/dev/null 2>&1 || true
-curl -sf -u "$ONOS_AUTH" -X POST -H "Content-Type: application/octet-stream" \
-     "$ONOS_URL/applications?activate=true" --data-binary @"$OAR" >/dev/null && echo "instalada y activa"
-sleep 3
-curl -sf -u "$ONOS_AUTH" "$ONOS_URL/applications/$APP" | python3 -c \
-  'import json,sys; a=json.load(sys.stdin); print("Estado:", a.get("state"), "| versión", a.get("version"))'
+source ../../comun/lib/reinstalar_app.sh      # v10.2: espera la desinstalación y reintenta
+reinstalar_app "$APP" "$OAR"
 B=${ONOS_URL%/onos/v1}
 echo "API de TI: curl -u $ONOS_AUTH $B/onos/campus/v1/r3/modo"

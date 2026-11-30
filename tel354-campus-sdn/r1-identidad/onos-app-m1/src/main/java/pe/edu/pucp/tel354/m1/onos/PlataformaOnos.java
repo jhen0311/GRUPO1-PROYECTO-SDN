@@ -40,6 +40,8 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.function.LongConsumer;
@@ -61,6 +63,12 @@ public class PlataformaOnos implements Plataforma {
     private final DeviceAdminService deviceAdminService;
     private final ScheduledExecutorService temporizador;
     private volatile LongConsumer alFallar = id -> { };
+    /**
+     * v10.1: puertos que un rebote dejó abajo y aún no subió ("dpid/puerto"). Si M1 se detiene en
+     * medio de un rebote, el temporizador se cancela y el puerto quedaría apagado (visto en el slice
+     * al reinstalar tel354.base): encenderPendientes() los sube antes de detener el temporizador.
+     */
+    private final Set<String> abajo = ConcurrentHashMap.newKeySet();
 
     public PlataformaOnos(ApplicationId appId, PacketService packetService, FlowRuleService flowRuleService,
                           DeviceAdminService deviceAdminService, ScheduledExecutorService temporizador) {
@@ -170,9 +178,13 @@ public class PlataformaOnos implements Plataforma {
         int t = s.restanteSeg();
         List<FlowRule> reglas = new ArrayList<>();
 
-        // 520: binding puerto + MAC + IP -> etiqueta VLAN del pabellón (o 999) y Tabla 1
+        // 520: binding puerto + MAC + IP -> etiqueta VLAN del pabellón (o 999) y Tabla 1.
+        // v10 (C2): solo tramas sin VLAN (los hosts no etiquetan). Sin esta condición, OVS acepta en
+        // la 520 una trama ya etiquetada por el host y le apila una segunda VLAN; con ella, esa trama
+        // cae en la 505 (controlador, con meter) y M1 la ignora.
         reglas.add(regla(s, Cookies.IDX_520, Pipeline.T_ADMISION, Pipeline.P_BINDING, DefaultTrafficSelector.builder()
-                .matchInPort(p).matchEthSrc(mac).matchEthType(Ethernet.TYPE_IPV4).matchIPSrc(ip).build(),
+                .matchInPort(p).matchEthSrc(mac).matchVlanId(VlanId.NONE).matchEthType(Ethernet.TYPE_IPV4)
+                .matchIPSrc(ip).build(),
                 DefaultTrafficTreatment.builder().pushVlan().setVlanId(vlan).transition(Pipeline.T_AUTORIZACION)
                         .build(), t));
         // 200 y 190 (Tabla 2): entrega al host por IP y por MAC, retirando la VLAN
@@ -247,6 +259,7 @@ public class PlataformaOnos implements Plataforma {
         PortNumber p = PortNumber.portNumber(puerto);
         try {
             deviceAdminService.changePortState(d, p, false);
+            abajo.add(dpid + "/" + puerto);
         } catch (Exception e) {
             log.warn("M1: no se pudo bajar {}/{}: {}", dpid, puerto, e.toString());
             return;
@@ -254,6 +267,7 @@ public class PlataformaOnos implements Plataforma {
         temporizador.schedule(() -> {
             try {
                 deviceAdminService.changePortState(d, p, true);
+                abajo.remove(dpid + "/" + puerto);
                 log.info("M1: puerto {}/{} rebotado ({} s abajo) para forzar la reautenticación",
                          dpid, puerto, segundosAbajo);
                 alSubir.run();
@@ -261,6 +275,21 @@ public class PlataformaOnos implements Plataforma {
                 log.warn("M1: no se pudo subir {}/{}: {}", dpid, puerto, e.toString());
             }
         }, segundosAbajo, TimeUnit.SECONDS);
+    }
+
+    /** v10.1: sube los puertos de rebotes en curso (al detener M1, antes de cancelar el temporizador). */
+    public void encenderPendientes() {
+        for (String dp : abajo) {
+            int i = dp.lastIndexOf('/');
+            try {
+                deviceAdminService.changePortState(DeviceId.deviceId(dp.substring(0, i)),
+                                                   PortNumber.portNumber(Long.parseLong(dp.substring(i + 1))), true);
+                log.info("M1: puerto {} encendido al detenerse (rebote interrumpido)", dp);
+            } catch (Exception e) {
+                log.warn("M1: no se pudo encender {} al detenerse: {}", dp, e.toString());
+            }
+        }
+        abajo.clear();
     }
 
     @Override

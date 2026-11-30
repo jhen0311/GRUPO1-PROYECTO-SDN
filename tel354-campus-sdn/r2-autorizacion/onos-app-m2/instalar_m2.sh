@@ -42,14 +42,6 @@ curl -sf -u "$ONOS_AUTH" -X POST -H "Content-Type: application/json" \
      "$ONOS_URL/network/configuration" -d @"$NETCFG" && echo "cargada ($NETCFG)"
 
 echo "=== Instalando y activando $APP"
-if curl -sf -u "$ONOS_AUTH" "$ONOS_URL/applications/$APP" >/dev/null; then
-  curl -sf -u "$ONOS_AUTH" -X DELETE "$ONOS_URL/applications/$APP" >/dev/null
-  echo "versión anterior retirada"
-  sleep 3
-fi
-curl -sf -u "$ONOS_AUTH" -X POST -H "Content-Type: application/octet-stream" \
-     "$ONOS_URL/applications?activate=true" --data-binary @"$OAR" >/dev/null && echo "instalada y activa"
-sleep 3
-curl -sf -u "$ONOS_AUTH" "$ONOS_URL/applications/$APP" | python3 -c \
-  'import json,sys; a=json.load(sys.stdin); print("Estado:", a.get("state"), "| versión", a.get("version"))'
+source ../../comun/lib/reinstalar_app.sh      # v10.2: espera la desinstalación y reintenta
+reinstalar_app "$APP" "$OAR"
 echo "En la consola de ONOS:  tel354:m2   y   tel354:m2 -r"

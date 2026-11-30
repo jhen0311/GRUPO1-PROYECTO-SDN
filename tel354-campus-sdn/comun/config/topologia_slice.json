@@ -1,5 +1,5 @@
 {
-  "_comentario": "Puertos OpenFlow del piloto (LAB6, Tabla 3), ajustados al slice real (v8). ovs_switch.sh fija cada número con ofport_request; la columna nic es la interfaz Linux de la VM del switch: se comprueba y corrige con comun/topo/slice/mapear_enlaces.py. En SW-C1, ens3 es la WAN del VNRT y ens4 la red de gestión (bastión): ninguna va al bridge, por eso no hay puerto 4 (Internet) y la salida por defecto queda en 0 hasta resolver F10. El slice no trae el enlace E12: el IDS usa un único enlace con SW-C2 (puerto 8) para el espejo E11 y para sus alertas.",
+  "_comentario": "Puertos OpenFlow del piloto (LAB6, Tabla 3), ajustados al slice real (v8). ovs_switch.sh fija cada número con ofport_request; la columna nic es la interfaz Linux de la VM del switch: se comprueba y corrige con comun/topo/slice/mapear_enlaces.py. En SW-C1, ens3 es la WAN del VNRT y ens4 la red de gestión (bastión): ninguna va al bridge, por eso no hay puerto 4 (Internet) y la salida por defecto queda en 0 hasta resolver F10. El slice no trae el enlace E12: el IDS usa un único enlace con SW-C2 (puerto 8) para el espejo E11 y para sus alertas. v10 (C1): S-RECURSOS y S-CURSOS con una sola IP; sus recursos se distinguen por puerto (tabla recurso), así que el core tiene un destino fijo por servidor y no por recurso.",
   "switches": {
     "SW-A1": {"dpid": "of:0000000000000001", "ip": "172.16.0.23", "pabellon": 1,
               "puertos": {"1": {"nic": "ens4", "hacia": "SW-C1", "enlace": "E1"},
@@ -27,8 +27,8 @@
   "servidores": {
     "S-SERVICIOS":  {"puerto_sw_c2": 4, "mac": "fa:16:3e:a8:b8:38", "ips": ["10.200.0.5", "10.200.0.13", "10.200.0.14"]},
     "S-IDENTIDAD":  {"puerto_sw_c2": 5, "mac": "fa:16:3e:27:1d:52", "ips": ["10.200.3.10", "10.200.3.11", "10.200.3.12"]},
-    "S-RECURSOS":   {"puerto_sw_c2": 6, "mac": "fa:16:3e:4a:ad:74", "ips": ["10.200.1.10", "10.200.1.20", "10.200.1.30", "10.200.1.40"]},
-    "S-CURSOS":     {"puerto_sw_c2": 7, "mac": "fa:16:3e:e9:b1:83", "ips": ["10.200.2.10", "10.200.2.20", "10.200.2.30"]},
+    "S-RECURSOS":   {"puerto_sw_c2": 6, "mac": "fa:16:3e:4a:ad:74", "ips": ["10.200.1.10"]},
+    "S-CURSOS":     {"puerto_sw_c2": 7, "mac": "fa:16:3e:e9:b1:83", "ips": ["10.200.2.10"]},
     "IDS-Suricata": {"puerto_sw_c2": 8, "mac": "fa:16:3e:18:83:2a", "ips": ["10.200.0.20"]}
   },
   "control": {
