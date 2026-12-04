@@ -522,7 +522,7 @@ ovs-vsctl --columns=target,is_connected,role list controller
 ovs-appctl bridge/dump-flows br0 | grep -cE "priority=18[0-9]{4}"
 ```
 
-Resultado esperado: tres nodos `READY`; cada switch con un master y dos respaldos (`roles`); en SW-A1, las tres sesiones OpenFlow `is_connected: true` (una `master`) y las reglas ocultas de in-band de OVS (prioridades de 180000 en adelante, invisibles para `dump-flows`): son las que dejan pasar el OpenFlow por los enlaces de datos sin depender de las reglas de M8. Si una instancia concentra todos los switches, `onos-cli 1 balance-masters` los reparte.
+Resultado esperado: tres nodos `READY`; cada switch con un master y dos respaldos (`roles`); en SW-A1, las tres sesiones OpenFlow `is_connected: true` (una `master`) y las reglas ocultas de in-band de OVS (prioridades de 180000 en adelante, invisibles para `dump-flows`): son las que dejan pasar el OpenFlow por los enlaces de datos sin depender de las reglas de M8. Desde la v10.3 la maestría la fija `bash comun/cluster/cluster.sh maestria` (regiones por pabellón y core; ver `docs/CAMBIOS_V10.md`): onos-1 con SW-C1, onos-2 con SW-A1 y onos-3 con SW-A2 y SW-C2. Con el servicio `tel354-vigia` activo (`cluster.sh vigia`), no hace falta `balance-masters` ni `device-role`.
 
 **Captura G14:** `masters`, `roles` y la salida de SW-A1.
 
@@ -625,11 +625,11 @@ sleep 15; onos-cli 1 masters; onos-cli 2 masters
 (si `N` es 1, consultar con `onos-cli 2` y `onos-cli 3`). Cuando termine el bucle, en `root@Ubuntu-1:~/tel354-campus-sdn#` ejecutar `bash r1-identidad/host/logout.sh <IF>`. Luego, en VM-CLUSTER, devolver la instancia:
 
 ```bash
-docker start onos-N; sleep 90; bash comun/cluster/cluster.sh inband onos-N
-onos-cli 1 nodes; onos-cli 1 balance-masters
+docker start onos-N; sleep 90
+onos-cli 1 nodes; onos-cli 1 masters
 ```
 
-Resultado esperado: todas las respuestas `200` (a lo sumo una o dos en `000` durante el cambio de master); SW-A1 pasa a otra instancia en menos de 10 s (sondas de inactividad de 5 s); en el log de la nueva master, la conciliación de M7 no envía Flow-Mods (`régimen base completo` sin `+N -M`); el logout cierra la sesión desde la nueva instancia; al volver, el nodo `READY` y `cluster.sh inband onos-N` le devuelve su interfaz in-band (Docker la pierde al detener el contenedor).
+Resultado esperado: todas las respuestas `200` (a lo sumo una o dos en `000` durante el cambio de master); SW-A1 pasa a otra instancia en menos de 10 s (sondas de inactividad de 5 s); en el log de la nueva master, la conciliación de M7 no envía Flow-Mods (`régimen base completo` sin `+N -M`); el logout cierra la sesión desde la nueva instancia; al volver, el vigía (`tel354-vigia`) le devuelve su interfaz in-band (Docker la pierde al detener el contenedor), reaplica la maestría con el nodo `READY` y la app `mlb` le devuelve sus switches en unos 35 s. Sin el vigía: `bash comun/cluster/cluster.sh inband onos-N` y luego `bash comun/cluster/cluster.sh maestria`.
 
 **Captura G26:** el bucle en Ubuntu-1, `masters` antes y después, y el log de la nueva master.
 

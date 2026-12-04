@@ -12,6 +12,9 @@
 #   bash comun/cluster/cluster.sh inband     # (re)conecta onos-1..3 a la red in-band (tras reiniciarlos)
 #   bash comun/cluster/cluster.sh inband onos-1   # solo esa instancia (tras docker start onos-1)
 #   bash comun/cluster/cluster.sh estado     # contenedores, nodos del clúster y switches
+#   bash comun/cluster/cluster.sh maestria   # regiones por pabellón y core, balanceo por regiones y mlb
+#   bash comun/cluster/cluster.sh vigia      # instala el servicio tel354-vigia: in-band y maestría
+#                                            # automáticos cada vez que arranca una instancia
 #   bash comun/cluster/cluster.sh borrar     # elimina contenedores y red interna
 # IF_SWC1 e IF_SWC2 vienen de slice.env (ens4 y ens5); ens3 (gestión) no se toca.
 # =====================================================================
@@ -88,9 +91,33 @@ crear)
   inband
   install -m 755 "$RAIZ/comun/cluster/onos-cli" "$RAIZ/comun/cluster/onos-logs" /usr/local/bin/
   echo "Clúster creado. ONOS tarda 1-2 min en arrancar: bash comun/cluster/cluster.sh estado"
+  echo "Con el clúster READY: bash comun/cluster/cluster.sh vigia (in-band y maestría automáticos)"
   ;;
 inband)
   inband "${2:-}"
+  ;;
+maestria)
+  python3 "$RAIZ/comun/cluster/maestria.py" "${@:2}"
+  ;;
+vigia)
+  # Servicio que restablece el in-band y la maestría cada vez que arranca una instancia (v10.3)
+  cat > /etc/systemd/system/tel354-vigia.service <<EOF
+[Unit]
+Description=TEL354 vigía del clúster ONOS (in-band y maestría por región)
+After=docker.service
+Requires=docker.service
+
+[Service]
+ExecStart=/bin/bash $RAIZ/comun/cluster/vigia.sh
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+EOF
+  systemctl daemon-reload
+  systemctl enable --now tel354-vigia
+  sleep 2; systemctl --no-pager --lines=5 status tel354-vigia | sed -n '1,12p'
   ;;
 estado)
   docker ps --format 'table {{.Names}}\t{{.Status}}\t{{.Image}}' | grep -E 'NAMES|onos|atomix'
@@ -107,5 +134,5 @@ borrar)
   echo "Clúster eliminado."
   ;;
 *)
-  sed -n '2,20p' "$0"; exit 1 ;;
+  sed -n '2,19p' "$0"; exit 1 ;;
 esac
