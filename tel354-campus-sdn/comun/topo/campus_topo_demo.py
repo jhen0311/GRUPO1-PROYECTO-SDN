@@ -3,7 +3,7 @@
 campus_topo_demo.py - Topología de la demo de R1 y R2 (TEL354, Grupo 01)
 
 Actualiza campus_topo.py al plan de direccionamiento vigente (AVZ07, sección 2):
-  - rol en los 4 bits altos del 2.º octeto (b = 16·k) y pabellón en los 4 bajos (b + N)
+  - rol en los 4 bits altos del 3.er octeto (b = 16·k) y pabellón en los 4 bajos (b + N): 10.16.(b + N).h (v10.4)
   - ctl = ONOS en 172.16.0.10 (namespace raíz), puerto C del core
   - svc = segmento de servicios (puerto T): FreeRADIUS .10, OpenLDAP .11, PostgreSQL .12,
           Kea .13, DNS .14, gestión .5 y los servidores de recursos 10.200.1-3.x
@@ -50,7 +50,7 @@ def ip_manual(nombre):
     """IP fija dentro del pool (rol, pabellón) para el modo --manual (sin M1)."""
     _, n, _, _, rol = HOSTS[nombre]
     b = 16 * K[rol]
-    return f"10.{b + n}.0.{10 + int(nombre[1:])}", f"10.{b}.0.1", "02:00:00:00:00:%02x" % b
+    return f"10.16.{b + n}.{10 + int(nombre[1:])}", f"10.16.{b}.1", "02:00:00:00:00:%02x" % b
 
 def build(args):
     net = Mininet(controller=None, switch=OVSSwitch, link=TCLink, autoSetMacs=False, build=False)
@@ -82,7 +82,7 @@ def post_start(net, args):
         h.cmd("ip addr flush dev %s" % h.defaultIntf())
         if args.manual:
             ip, gw, gwmac = ip_manual(nombre)
-            h.cmd(f"ip addr add {ip}/12 dev {h.defaultIntf()}")
+            h.cmd(f"ip addr add {ip}/20 dev {h.defaultIntf()}")
             h.cmd(f"ip route add default via {gw}")
             h.cmd(f"arp -s {gw} {gwmac}")                           # lo haría el proxy ARP de M8
 

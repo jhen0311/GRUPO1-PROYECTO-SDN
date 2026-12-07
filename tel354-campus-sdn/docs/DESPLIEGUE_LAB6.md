@@ -372,7 +372,7 @@ bash r1-identidad/host/login.sh
 curl -s http://10.200.1.10:443/
 ```
 
-Usuario `alumno01`, contraseña `Alumno2026!`. Resultado esperado: IP `10.17.x.y/12`, gateway `10.16.0.1`, y el Campus Virtual responde `Campus Virtual (HTTPS)`. En el log: EAPOL-Start, Access-Accept, AUTENTICADA, DHCP y ACTIVA. En VM-CLUSTER, `onos-cli todos tel354:sesiones` muestra la sesión. Los demás: Kali-1 `alumno02` / `Alumno2026!` (10.17.x.y), Ubuntu-2 `docente01` / `Docente2026!` (10.50.x.y), Kali-2 `jp01` / `Jp2026!` (10.34.x.y).
+Usuario `alumno01`, contraseña `Alumno2026!`. Resultado esperado: IP `10.16.17.y/20`, gateway `10.16.16.1`, y el Campus Virtual responde `Campus Virtual (HTTPS)`. En el log: EAPOL-Start, Access-Accept, AUTENTICADA, DHCP y ACTIVA. En VM-CLUSTER, `onos-cli todos tel354:sesiones` muestra la sesión. Los demás: Kali-1 `alumno02` / `Alumno2026!` (10.16.17.y), Ubuntu-2 `docente01` / `Docente2026!` (10.16.50.y), Kali-2 `jp01` / `Jp2026!` (10.16.34.y).
 
 ### A2. Reglas instaladas en el switch de acceso
 
@@ -390,7 +390,7 @@ Qué buscar, por tabla y prioridad: Tabla 0: 900 (EAPOL → controlador), 800 po
 Con la sesión de A1 abierta, se mira qué regla atiende el paquete en cada salto, antes y después de una petición. En cada switch (SW-A1, SW-C1, SW-C2) ejecutar:
 
 ```bash
-ovs-ofctl -O OpenFlow13 dump-flows br0 | grep -E "priority=(520|600)|nw_dst=10\.(200\.0\.0/16|200\.1\.10|17\.)|dl_vlan=101" | sed -E 's/.*(table=[0-9]+).*(n_packets=[0-9]+).*(priority=[0-9]+)(,[^ ]*) actions=(.*)/\1 \3 \2 \4 -> \5/'
+ovs-ofctl -O OpenFlow13 dump-flows br0 | grep -E "priority=(520|600)|nw_dst=10\.(200\.0\.0/16|200\.1\.10|16\.17\.)|dl_vlan=101" | sed -E 's/.*(table=[0-9]+).*(n_packets=[0-9]+).*(priority=[0-9]+)(,[^ ]*) actions=(.*)/\1 \3 \2 \4 -> \5/'
 ```
 
 En Ubuntu-1, `curl -s http://10.200.1.10:443/`, y repetir el comando en los tres switches.
@@ -400,7 +400,7 @@ En Ubuntu-1, `curl -s http://10.200.1.10:443/`, y repetir el comando en los tres
 | 1 | SW-A1 | T0 520 (sesión) → T1 100 (permiso ALUMNO → 10.200.1.10:443) → T2 200 (10.200.0.0/16) | push VLAN 101, luego pop VLAN → puerto 1 |
 | 2 | SW-C1 | T0 200 `nw_dst=10.200.1.10` | → puerto 2 (hacia SW-C2) |
 | 3 | SW-C2 | T0 200 `nw_dst=10.200.1.10` | MAC de S-RECURSOS → puerto 6 y copia al puerto 8 (IDS) |
-| 4 (vuelta) | SW-C2 | T0 200 `nw_dst=10.17.0.0/16` | push VLAN 101 → puerto 2 |
+| 4 (vuelta) | SW-C2 | T0 200 `nw_dst=10.16.17.0/24` | push VLAN 101 → puerto 2 |
 | 5 | SW-C1 | T0 210 `dl_vlan=101` | → puerto 1 (SW-A1) |
 | 6 | SW-A1 | T0 600 (uplink) → T2 200 de la IP del host | pop VLAN, MAC del host → su puerto |
 

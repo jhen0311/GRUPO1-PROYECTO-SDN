@@ -36,6 +36,16 @@ if [ -f "$RAIZ_SIS/run/dhclient-$IF.pid" ]; then
   timeout 5 dhclient -r -lf "$RAIZ_SIS/run/dhclient-$IF.leases" -pf "$RAIZ_SIS/run/dhclient-$IF.pid" "$IF" >/dev/null 2>&1
   rm -f "$RAIZ_SIS/run/dhclient-$IF.pid"
 fi
+# H-U1 (06/12/2026): un dhclient lanzado a mano sobre esta interfaz (p. ej., «dhclient -v eth1») sigue
+# renovando su propio lease, reconfigura la interfaz y borra la ruta 10.0.0.0/8 de la sesión minutos
+# después del login. Se cierran todos los dhclient de la interfaz, no solo el de login.sh. Nunca toca
+# los de la interfaz de gestión (interfaz_datos ya la excluye). En la simulación (probar_host.sh,
+# RAIZ_SIS no vacío) no se tocan los procesos reales del equipo.
+if [ -z "$RAIZ_SIS" ]; then
+  for P in $(pgrep -x dhclient 2>/dev/null); do
+    tr '\0' ' ' < "/proc/$P/cmdline" 2>/dev/null | grep -qE "(^| )$IF( |\$)" && kill "$P" 2>/dev/null
+  done
+fi
 limpiar_ipv4 "$IF"
 retirar_dns "$IF"                       # v10.1 (C5)
 ip neigh flush dev "$IF" 2>/dev/null   # como al desconectar el cable: se olvida la MAC del gateway

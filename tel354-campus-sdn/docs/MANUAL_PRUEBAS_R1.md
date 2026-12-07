@@ -86,8 +86,8 @@ Esperado: solo la regla **800** (ARP de `in_port=as1-eth2` → CONTROLLER, con m
 
 **Opcional: una IP puesta a mano tampoco sirve.** En `[h1] /home/mininet/tel354-campus-sdn#` ejecutar:
 ```bash
-ip addr add 10.17.0.99/12 dev h1-eth0 && ip route add default via 10.16.0.1
-arp -s 10.16.0.1 02:00:00:00:00:10
+ip addr add 10.16.17.99/20 dev h1-eth0 && ip route add default via 10.16.16.1
+arp -s 10.16.16.1 02:00:00:00:00:10
 ping -c3 10.200.1.10
 ```
 
@@ -117,8 +117,8 @@ Autenticando (802.1X / EAP-TTLS).
 Autenticación correcta: alumno.demo
 Solicitando dirección IP (DHCP)... listo
 
-h1-eth0   UP   10.17.0.x/12
-default via 10.16.0.1 dev h1-eth0
+h1-eth0   UP   10.16.17.x/20
+default via 10.16.16.1 dev h1-eth0
 Sesión abierta. Para cerrarla: bash …/logout.sh
 [h1] /home/mininet/tel354-campus-sdn#
 ```
@@ -138,7 +138,7 @@ Sesión abierta. Para cerrarla: bash …/logout.sh
 
 En `root@mininet-vm:/home/mininet/tel354-campus-sdn#` ejecutar:
 ```bash
-ovs-ofctl -O OpenFlow13 --names --rsort=priority dump-flows as1 | grep -E "00:00:00:10:01:01|10\.17\.0\."
+ovs-ofctl -O OpenFlow13 --names --rsort=priority dump-flows as1 | grep -E "00:00:00:10:01:01|10\.16\.17\."
 ```
 
 | Prio | Tabla | Match | Acción | Función |
@@ -177,10 +177,10 @@ Una ventana por host, con `entrar.sh hX`:
 
 | Host | Usuario | IP esperada | Reglas de su sesión |
 |---|---|---|---|
-| h2 | docente.demo | 10.49.0.x/12, gateway 10.48.0.1 | 6 (con una 110 de TEL354) |
-| h3 | ti.demo | 10.82.0.x/12, gateway 10.80.0.1 | 5 (sin cursos) |
-| h4 | jp.demo | 10.34.0.x/12 | Según sus inscripciones |
-| h4 | sancion.demo | 10.114.0.x/12, VLAN 999 | Sin reglas 110; aislado por las reglas 58 y 57 |
+| h2 | docente.demo | 10.16.49.x/20, gateway 10.16.48.1 | 6 (con una 110 de TEL354) |
+| h3 | ti.demo | 10.16.82.x/20, gateway 10.16.80.1 | 5 (sin cursos) |
+| h4 | jp.demo | 10.16.34.x/20 | Según sus inscripciones |
+| h4 | sancion.demo | 10.16.114.x/20, VLAN 999 | Sin reglas 110; aislado por las reglas 58 y 57 |
 
 *Tabla R1.3. Rol efectivo por usuario.*
 
@@ -236,7 +236,7 @@ python3 r1-identidad/servicios/ldap/crear_invitado.py --listar
 
 Con esa cuenta, en h4 (`entrar.sh h4`), esperado:
 
-- IP 10.98.0.x/12 (rol k = 6, pabellón 2) y gateway 10.96.0.1;
+- IP 10.16.98.x/20 (rol k = 6, pabellón 2) y gateway 10.16.96.1;
 - 5 reglas de sesión con `hard_timeout` igual a la vigencia restante, sin reglas 110;
 - solo DNS e Internet: todo acceso a 10.200.x.y cae en la captura 55.
 
@@ -297,8 +297,8 @@ ALUMNO admite 2 sesiones simultáneas. Kea asigna la IP por MAC, así que dos eq
    bash r1-identidad/host/logout.sh
    ```
 2. Entrar con **alumno.demo** en h1 y en h2 (`entrar.sh h1` y `entrar.sh h2`).
-3. Verificar: `ip -br addr` en cada host (dos IP distintas de 10.17.0.0/16) y dos filas ACTIVA de alumno.demo en `sesion` (sección 3.3).
-4. **Límite:** entrar con alumno.demo en h3 (as2, IP 10.18.0.x). La sesión más antigua (h1) debe cerrarse con motivo **LIMITE_SESIONES**: sus reglas desaparecen, h1 queda sin conectividad y su puerto **no** se rebota.
+3. Verificar: `ip -br addr` en cada host (dos IP distintas de 10.16.17.0/24) y dos filas ACTIVA de alumno.demo en `sesion` (sección 3.3).
+4. **Límite:** entrar con alumno.demo en h3 (as2, IP 10.16.18.x). La sesión más antigua (h1) debe cerrarse con motivo **LIMITE_SESIONES**: sus reglas desaparecen, h1 queda sin conectividad y su puerto **no** se rebota.
 
 En `root@mininet-vm:/home/mininet/tel354-campus-sdn#` ejecutar:
 ```bash

@@ -9,8 +9,8 @@ los enlaces LLDP que ONOS ya descubrió: no hay que llenarlos a mano.
 
   core (Tabla 0, como SW-C1/SW-C2 del piloto)
     210  tránsito etiquetado VLAN 100+N y 999 -> hacia el switch de acceso N
-    205  10.(112+N).0.0/16 -> push VLAN 999 -> N
-    200  10.(b+N).0.0/16 -> push VLAN 100+N -> N (una por rol y pabellón)
+    205  10.16.(112+N).0/24 -> push VLAN 999 -> N
+    200  10.16.(b+N).0/24 -> push VLAN 100+N -> N (una por rol y pabellón)
     200  10.200.0.0/16 -> MAC de la interfaz de datos del controlador -> su puerto
     0    drop (sin salida a Internet)
   acceso: las mismas Tablas 0, 1 y 2 de base_slice.py, con el uplink y los puertos de host
@@ -90,12 +90,12 @@ def reglas_core(hacia, puerto_ctl, mac_ctl):
     for n, dev in PABELLON.items():
         p = hacia[CORE][dev]
         R.append(regla(CORE, 0, 210, [vlan(100 + n), eth_type("0x0800")], [output(p)]))
-        R.append(regla(CORE, 0, 210, [vlan(999), eth_type("0x0800"), ipv4_dst(f"10.{112 + n}.0.0/16")], [output(p)]))
-        R.append(regla(CORE, 0, 205, [eth_type("0x0800"), ipv4_dst(f"10.{112 + n}.0.0/16")],
+        R.append(regla(CORE, 0, 210, [vlan(999), eth_type("0x0800"), ipv4_dst(f"10.16.{112 + n}.0/24")], [output(p)]))
+        R.append(regla(CORE, 0, 205, [eth_type("0x0800"), ipv4_dst(f"10.16.{112 + n}.0/24")],
                        [push_vlan(), set_vlan(999), output(p)]))
         for rol, b in B.ROLES.items():
             if rol != "CUARENTENA":
-                R.append(regla(CORE, 0, 200, [eth_type("0x0800"), ipv4_dst(f"10.{b + n}.0.0/16")],
+                R.append(regla(CORE, 0, 200, [eth_type("0x0800"), ipv4_dst(f"10.16.{b + n}.0/24")],
                                [push_vlan(), set_vlan(100 + n), output(p)]))
     R.append(regla(CORE, 0, 200, [eth_type("0x0800"), ipv4_dst("10.200.0.0/16")],
                    [set_eth_dst(mac_ctl), output(puerto_ctl)]))

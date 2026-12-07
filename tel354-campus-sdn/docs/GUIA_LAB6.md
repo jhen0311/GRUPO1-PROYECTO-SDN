@@ -26,7 +26,7 @@ Se validan todos los módulos: `tel354-api`, M7 y M8 (`tel354.base`, ahora con d
 | SW-A1 | Acceso del pabellón 1, `of:0000000000000001` | ens4–ens6 | LOCAL 172.16.0.23 | `<P_SWA1>` |
 | SW-A2 | Acceso del pabellón 2, `of:0000000000000002` | ens4–ens6 | LOCAL 172.16.0.24 | `<P_SWA2>` |
 | S-SERVICIOS | Kea DHCP 2.4 + Control Agent, DNS (BIND), gestión TI (SSH) | ens4 | 10.200.0.5, .13, .14 | `<P_SSERV>` |
-| S-IDENTIDAD | FreeRADIUS 3.2, OpenLDAP, PostgreSQL 16 | ens4 | 10.200.3.10, .11, .12 | `<P_SIDEN>` |
+| S-IDENTIDAD | FreeRADIUS 3.2, OpenLDAP, PostgreSQL 14 | ens4 | 10.200.3.10, .11, .12 | `<P_SIDEN>` |
 | S-RECURSOS | Campus Virtual, Biblioteca, BD académica y administrativa | ens4 | 10.200.1.10, .20, .30, .40 | `<P_SRECU>` |
 | S-CURSOS | Lab SDN TEL354, Nube TEL141, Curso 3 | ens4 | 10.200.2.10, .20, .30 | `<P_SCURS>` |
 | IDS-Suricata | Suricata (pasivo) + adaptador hacia M4a | ens4 (E17, espejo de SW-C1), ens5 (E11, espejo de SW-C2), ens6 (E12, alertas) | 10.200.0.20 en ens6 | `<P_IDS>` |
@@ -271,7 +271,7 @@ systemd-run --unit tel354-recursos -p WorkingDirectory=$PWD python3 -u scripts/s
 sleep 2; journalctl -u tel354-recursos --no-pager | grep -E "\[ok\]|activos"
 ```
 
-Resultado esperado: en S-RECURSOS, `[ok]` para 10.200.1.10:443, 10.200.1.20:443, 10.200.1.30:5432 y 10.200.1.40:5432; en S-CURSOS, para 10.200.2.10:8181, 10.200.2.20:443 y 10.200.2.30:8000. Los recursos en el puerto 22 los atiende el `sshd` de la VM (sale como `[error] … Address already in use`, y es correcto).
+Resultado esperado: en S-RECURSOS, `[ok]` para 10.200.1.10:443, :8443, :5432 y :5433; en S-CURSOS, para 10.200.2.10:8181, :443 y :8000 (v10: una IP por servidor). Los recursos en el puerto 22 los atiende el `sshd` de la VM (sale como `[error] … Address already in use`, y es correcto).
 
 **Captura G06:** la salida en las dos VMs.
 
@@ -425,10 +425,10 @@ En `root@IDS-Suricata:~/tel354-campus-sdn#` ejecutar:
 ```bash
 bash r3-ataques-encubiertos/ids/instalar_ids.sh
 curl -s -u onos:rocks -X POST -H "Content-Type: application/json" http://172.16.0.13:8181/onos/campus-ids/v1/alertas \
-  -d '{"src_ip":"10.99.0.1","dst_ip":"10.200.1.10","proto":"tcp","dst_port":443,"sid":1000004,"categoria":"Web Application Attack","firma":"prueba"}'; echo
+  -d '{"src_ip":"10.16.99.1","dst_ip":"10.200.1.10","proto":"tcp","dst_port":443,"sid":1000004,"categoria":"Web Application Attack","firma":"prueba"}'; echo
 ```
 
-Resultado esperado: `Configuration provided was successfully loaded`; `suricata` e `ids-adapter` en `active (running)`; `Interfaces: ens4 ens5 · Reglas: 3 · Destino: http://172.16.0.13:8181/…`; y la REST de M4a responde `{"resultado":"SIN_SESION"}` (la IP 10.99.0.1 no tiene sesión: la alerta se descarta sin efectos). Esa respuesta prueba el camino de las alertas: IDS → SW-C2 (puerto 9) → regla 200 de 172.16.0.13/32 → onos-3.
+Resultado esperado: `Configuration provided was successfully loaded`; `suricata` e `ids-adapter` en `active (running)`; `Interfaces: ens4 ens5 · Reglas: 3 · Destino: http://172.16.0.13:8181/…`; y la REST de M4a responde `{"resultado":"SIN_SESION"}` (la IP 10.16.99.1 no tiene sesión: la alerta se descarta sin efectos). Esa respuesta prueba el camino de las alertas: IDS → SW-C2 (puerto 9) → regla 200 de 172.16.0.13/32 → onos-3.
 
 **Captura G12:** M6 e IDS.
 
@@ -584,11 +584,11 @@ Correspondencia de usuarios: Ubuntu-1 alumno01 / `Alumno2026!`, Kali-1 alumno02 
 | # | Host y comando | Resultado esperado |
 |---|---|---|
 | V1 | Ubuntu-1: `ping -c 2 -W 1 10.200.1.10` | Sin IP y sin respuesta |
-| V2 | Ubuntu-1: `bash r1-identidad/host/login.sh <IF>` (alumno01) y `curl -s http://10.200.1.10:443/` | IP 10.17.x.y/12, gateway 10.16.0.1; responde `Campus Virtual (HTTPS)`. En el log de la instancia master de SW-A1: EAPOL-Start, Access-Accept, AUTENTICADA, DHCPDISCOVER, ACTIVA |
+| V2 | Ubuntu-1: `bash r1-identidad/host/login.sh <IF>` (alumno01) y `curl -s http://10.200.1.10:443/` | IP 10.16.17.y/20, gateway 10.16.16.1; responde `Campus Virtual (HTTPS)`. En el log de la instancia master de SW-A1: EAPOL-Start, Access-Accept, AUTENTICADA, DHCPDISCOVER, ACTIVA |
 | V3 | SW-A1: `ovs-ofctl -O OpenFlow13 dump-flows br0 --no-stats \| grep -E "priority=(525\|520\|505\|200\|190\|110)"` | Las reglas de la sesión; 525 y 505 con `meter:` (el de la 800 de su puerto) |
-| V4 | Ubuntu-2: login (docente01); Kali-2: login (jp01) | 10.50.x.y y 10.34.x.y; en SW-C2, su tráfico a los servidores no cruza E3 (pabellón y servidores cuelgan de SW-C2) |
-| V5 | Kali-1: login (alumno02) y `nmap -sn -n 10.17.0.0/24` | `0 hosts up`; ArpProbe en el log |
-| V6 | Kali-1: `hping3 -S -a 10.17.0.77 -p 443 -c 3 10.200.1.10` y `timeout 5 arpspoof -i <IF> 10.16.0.1` | BindingViolation (IP) y BindingViolation (ARP) inequívoca |
+| V4 | Ubuntu-2: login (docente01); Kali-2: login (jp01) | 10.16.50.y y 10.16.34.y; en SW-C2, su tráfico a los servidores no cruza E3 (pabellón y servidores cuelgan de SW-C2) |
+| V5 | Kali-1: login (alumno02) y `nmap -sn -n 10.16.17.0/24` | `0 hosts up`; ArpProbe en el log |
+| V6 | Kali-1: `hping3 -S -a 10.16.17.77 -p 443 -c 3 10.200.1.10` y `timeout 5 arpspoof -i <IF> 10.16.16.1` | BindingViolation (IP) y BindingViolation (ARP) inequívoca |
 | V7 | ONOS (instancia master de SW-A1): `tel354:sesiones` y `tel354:sesion-revocar <id de Kali-1>` | El puerto de Kali-1 baja 5 s; EAP-Request/Identity; Kali-1 se reautentica sola |
 | V8 | SW-A1: `ovs-ofctl -O OpenFlow13 mod-port br0 2 down; sleep 3; ovs-ofctl -O OpenFlow13 mod-port br0 2 up` | Sesión de Ubuntu-1 cerrada con DESCONEXION |
 | V8' | Ubuntu-1: `SIN_DHCP=1 bash r1-identidad/host/login.sh <IF>` | A los 60 s, `sin DHCP en 60 s` y cierre con DESCONEXION |
@@ -671,7 +671,7 @@ En Ubuntu-1, login (alumno01) y luego:
 
 ```bash
 curl -s -o /dev/null -w "%{http_code}\n" http://10.200.1.10:443/
-curl -m 3 http://10.200.1.30:5432/; echo "salida $?"
+curl -m 3 http://10.200.1.10:5432/; echo "salida $?"
 ```
 
 En `root@SW-A1:~#`, dentro de los 8 s siguientes, ejecutar:
@@ -680,7 +680,7 @@ En `root@SW-A1:~#`, dentro de los 8 s siguientes, ejecutar:
 ovs-ofctl -O OpenFlow13 dump-flows br0 table=1 | grep priority=150
 ```
 
-Resultado esperado: el Campus Virtual responde `200`; la BD académica no responde; una regla 150 con `hard_timeout=8` para `10.17.x.y → 10.200.1.30 tcp 5432`, y en el log `M2: AuthorizationDenied sesion N [alumno01 ALUMNO] -> 10.200.1.30 proto 6 puerto 5432`. El paquete denegado nunca sale de SW-A1: no llega a los cores ni al IDS.
+Resultado esperado: el Campus Virtual responde `200`; la BD académica no responde; una regla 150 con `hard_timeout=8` para `10.16.17.y → 10.200.1.10 tcp 5432`, y en el log `M2: AuthorizationDenied sesion N [alumno01 ALUMNO] -> 10.200.1.10 proto 6 puerto 5432`. El paquete denegado nunca sale de SW-A1: no llega a los cores ni al IDS.
 
 **Captura G29.**
 
@@ -730,15 +730,15 @@ curl -s -u onos:rocks -X POST -H "Content-Type: application/json" http://192.168
 
 | # | Comando en la instancia master (`onos-cli <n>`) | Dónde mirar |
 |---|---|---|
-| P1 | `tel354:r3-simular --destino "10.200.1.30:tcp:21,22,23,25,80,110,135,139,443,445" <Kali-1> P` | SW-A1: regla 300 hacia 10.200.1.30 (900 s); `tel354:reserva` = 1 |
-| P2 | `tel354:r3-simular --destino "10.200.1.30:tcp:5432" <Kali-1> N` | SW-A1: 302, 301 ×2 y 300 con `meter:`; `ovs-ofctl -O OpenFlow13 dump-meters br0`; en Kali-1, el DNS responde y el Campus Virtual no |
+| P1 | `tel354:r3-simular --destino "10.200.1.10:tcp:21,22,23,25,80,110,135,139,443,445" <Kali-1> P` | SW-A1: regla 300 hacia 10.200.1.10 (900 s); `tel354:reserva` = 1 |
+| P2 | `tel354:r3-simular --destino "10.200.1.10:tcp:5432" <Kali-1> N` | SW-A1: 302, 301 ×2 y 300 con `meter:`; `ovs-ofctl -O OpenFlow13 dump-meters br0`; en Kali-1, el DNS responde y el Campus Virtual no |
 | P3 | `tel354:r3-simular-contador <incidente P2>` | `renovado por 120 s` |
 | P4 | Kali-1: `logout.sh <IF>` y `login.sh <IF>` | Las 4 reglas con la IP nueva |
 | P5 | Esperar 120 s | `venció sin renovación`; reserva en 0 |
-| P6 | VM-CLUSTER: `curl -s -u onos:rocks -X POST -H "Content-Type: application/json" http://192.168.200.11:8181/onos/campus/v1/incidentes/<P2>/confirmar -d '{"minutos": 10, "motivo": "validación P6"}'` | Kali-1 pasa a 10.113.x.y (VLAN 999); solo DNS. La respuesta del DNS usa la 205 de SW-C2 (push VLAN 999 → E3) y la 210 de VLAN 999 de SW-C1 (→ SW-A1) |
+| P6 | VM-CLUSTER: `curl -s -u onos:rocks -X POST -H "Content-Type: application/json" http://192.168.200.11:8181/onos/campus/v1/incidentes/<P2>/confirmar -d '{"minutos": 10, "motivo": "validación P6"}'` | Kali-1 pasa a 10.16.113.y (VLAN 999); solo DNS. La respuesta del DNS usa la 205 de SW-C2 (push VLAN 999 → E3) y la 210 de VLAN 999 de SW-C1 (→ SW-A1) |
 | P7 | `tel354:r3-simular --destino 10.200.0.5 --destino 10.200.0.13 … (8 destinos) <Kali-2> D` y `tel354:incidente-descartar <P7> --motivo "validación"` | SW-A2: N2 y luego sin reglas |
 | P8 | Cargar `/tmp/r3-prueba.json` con `"reservaPorSwitch": 2` y `tel354:r3-simular … <Ubuntu-1> D` | `reserva insuficiente`, incidente en N0 con `reserva_llena` |
-| P9, P10 | `tel354:r3-simular --destino "10.34.0.77" <Kali-2> SUPLANTACION` y `tel354:r3-simular --destino "10.32.0.1" --inequivoca <Kali-2> SUPLANTACION` | N2 + PRIORITARIA; luego confirmación automática y Kali-2 en 10.114.x.y |
+| P9, P10 | `tel354:r3-simular --destino "10.16.34.77" <Kali-2> SUPLANTACION` y `tel354:r3-simular --destino "10.16.32.1" --inequivoca <Kali-2> SUPLANTACION` | N2 + PRIORITARIA; luego confirmación automática y Kali-2 en 10.16.114.y |
 | P11 | `tel354:r3-modo OBSERVACION`, `tel354:r3-simular --destino "10.200.3.12:tcp:22,80,443,1812,5432,636,8000,8181,3306,25" <Ubuntu-2> P`, `tel354:r3-modo ACTIVO` | Incidente en N0 con nivel calculado N1; sin reglas en SW-A2 |
 
 *Tabla 12. Pruebas de M5 en el piloto. Karaf 4.2 quiere las opciones antes de los argumentos y el destino entre comillas.*
@@ -764,9 +764,9 @@ su postgres -c "psql -d campus -c \"UPDATE cuarentena SET inicio = now() - inter
 En `root@Kali-1:~/tel354-campus-sdn#` (alumno02, con la sesión ACTIVA) ejecutar:
 
 ```bash
-python3 r3-ataques-encubiertos/pruebas/ataque.py puertos --destino 10.200.1.30 --puertos 20-35 --tasa 2
+python3 r3-ataques-encubiertos/pruebas/ataque.py puertos --destino 10.200.1.10 --puertos 20-35 --tasa 2
 python3 r3-ataques-encubiertos/pruebas/ataque.py red --destinos 10.200.1.31-45 --puerto 22 --tasa 2
-python3 r3-ataques-encubiertos/pruebas/ataque.py ip-falsa --destino 10.200.1.10 --ip-falsa 10.17.0.77
+python3 r3-ataques-encubiertos/pruebas/ataque.py ip-falsa --destino 10.200.1.10 --ip-falsa 10.16.17.77
 ```
 
 | Escenario | Umbral que dispara | Resultado esperado |
@@ -810,7 +810,7 @@ timeout 30 tcpdump -ni ens5 -c 4 "tcp port 443"
 Mientras corre, en Ubuntu-1, `curl -s http://10.200.1.10:443/`. Luego, en `root@IDS-Suricata:~#`, `timeout 30 tcpdump -ni ens4 -c 2 "host 203.0.113.10"` y, mientras corre, en `root@Ubuntu-1:~#`:
 
 ```bash
-ip route add 203.0.113.10/32 via 10.16.0.1 dev <IF>
+ip route add 203.0.113.10/32 via 10.16.16.1 dev <IF>
 curl -s -m 3 http://203.0.113.10/; ip route del 203.0.113.10/32
 ```
 
@@ -825,12 +825,12 @@ Resultado esperado: en `ens5`, los paquetes de Ubuntu-1 hacia 10.200.1.10:443 (l
 En Ubuntu-1, login (alumno01) y:
 
 ```bash
-nmap -Pn -sS -p 1-40 --max-rate 20 10.200.1.30
+nmap -Pn -sS -p 1-40 --max-rate 20 10.200.1.10
 ```
 
 En `root@SW-A1:~#` ejecutar `ovs-ofctl -O OpenFlow13 dump-flows br0 table=1 | grep -E "priority=30[0-2]"`, y en VM-CLUSTER `onos-cli todos "tel354:incidentes --abiertos"`.
 
-Resultado esperado: una línea `M2: AuthorizationDenied` por puerto; al décimo puerto distinto, `M4a: ThreatSuspected P=10/10 W=10s sesion N -> [10.200.1.30/6[…]]`; `M5: incidente I [alumno01 ESCANEO_PUERTOS Bajo/MAYOR N1, 1 sesiones]`; en SW-A1, una regla 300 (`drop`) desde la IP de Ubuntu-1 hacia 10.200.1.30 con `hard_timeout=900`. Para seguir sin la contención: `tel354:incidente-descartar I --motivo "prueba A3"` en la instancia master de SW-A1.
+Resultado esperado: una línea `M2: AuthorizationDenied` por puerto; al décimo puerto distinto, `M4a: ThreatSuspected P=10/10 W=10s sesion N -> [10.200.1.10/6[…]]`; `M5: incidente I [alumno01 ESCANEO_PUERTOS Bajo/CRITICO N1, 1 sesiones]`; en SW-A1, una regla 300 (`drop`) desde la IP de Ubuntu-1 hacia 10.200.1.10 con `hard_timeout=900`. Para seguir sin la contención: `tel354:incidente-descartar I --motivo "prueba A3"` en la instancia master de SW-A1.
 
 **Captura G46.**
 
@@ -855,7 +855,7 @@ En `root@S-IDENTIDAD:~#`, tras unos segundos:
 su postgres -c "psql -P pager=off -d campus -c \"SELECT id, evento, sesion_id, detalle->>'firma_sid' AS sid, detalle->>'tipo' AS tipo FROM auth_log ORDER BY id DESC LIMIT 5\""
 ```
 
-Resultado esperado: el Campus Virtual responde `200` (el IDS no bloquea); en `eve.json`, la alerta `1000004` (`TEL354 peticion maliciosa SQLi`) desde la IP de Ubuntu-1 por `ens5`; en el adaptador, `OK 200 {"resultado":"ACEPTADA"} 1000004 10.17.x.y` contra 172.16.0.13; en el log, `M4a: IdsAlert sid 1000004 sev 1 tipo PETICION_MALICIOSA sesion N … sensor servidores-sw-c2`, `M4a: ThreatSuspected IDS=1/1 W=60s …` y `M5: incidente I [alumno01 PETICION_MALICIOSA Fuerte/CRITICO N2 …]`; en `auth_log`, `IDS_ALERTA` (sid 1000004), `SOSPECHA` y `CONTENCION_APLICADA`.
+Resultado esperado: el Campus Virtual responde `200` (el IDS no bloquea); en `eve.json`, la alerta `1000004` (`TEL354 peticion maliciosa SQLi`) desde la IP de Ubuntu-1 por `ens5`; en el adaptador, `OK 200 {"resultado":"ACEPTADA"} 1000004 10.16.17.y` contra 172.16.0.13; en el log, `M4a: IdsAlert sid 1000004 sev 1 tipo PETICION_MALICIOSA sesion N … sensor servidores-sw-c2`, `M4a: ThreatSuspected IDS=1/1 W=60s …` y `M5: incidente I [alumno01 PETICION_MALICIOSA Fuerte/CRITICO N2 …]`; en `auth_log`, `IDS_ALERTA` (sid 1000004), `SOSPECHA` y `CONTENCION_APLICADA`.
 
 **Captura G47:** Ubuntu-1, `eve.json`, el adaptador y el log. **G48:** `auth_log`.
 

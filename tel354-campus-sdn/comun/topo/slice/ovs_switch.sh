@@ -13,22 +13,47 @@
 # Uso (como root en la VM del switch, desde la raíz del repositorio):
 #   bash comun/topo/slice/ovs_switch.sh SW-A1          # o SW-A2, SW-C1, SW-C2
 #   bash comun/topo/slice/ovs_switch.sh SW-A1 --ver    # solo muestra lo que haría
+#   bash comun/topo/slice/ovs_switch.sh SW-A1 --techo  # v10.4 (C1): solo aplica el techo de Packet-In,
+#                                                      # sin recrear br0 (no corta las sesiones ni las reglas)
+#
+# Techo de Packet-In (v10.4, C1): controller_rate_limit y controller_burst_limit de la tabla Controller
+# (ovs-vswitchd.conf.db(5); mínimos de OVS: 100 pps y 25 paquetes). Acceso PI_TECHO_ACCESO (200) y
+# cores PI_TECHO_CORE (100), ráfaga PI_RAFAGA (25), desde slice.env. Sin estos valores OVS no limita.
 # =====================================================================
 set -euo pipefail
 RAIZ="$(cd "$(dirname "$0")/../../.." && pwd)"
 source "$RAIZ/comun/config/slice.env"
-SW=${1:?Uso: ovs_switch.sh SW-A1|SW-A2|SW-C1|SW-C2 [--ver]}
+SW=${1:?Uso: ovs_switch.sh SW-A1|SW-A2|SW-C1|SW-C2 [--ver|--techo]}
 VER=${2:-}
 
-read -r DPID IP PUERTOS < <(python3 - "$RAIZ/comun/config/topologia_slice.json" "$SW" <<'PY'
+read -r DPID IP PUERTOS TIPO < <(python3 - "$RAIZ/comun/config/topologia_slice.json" "$SW" <<'PY'
 import json, sys
 t = json.load(open(sys.argv[1]))["switches"][sys.argv[2]]
 p = ",".join(f"{n}={v['nic']}" for n, v in sorted(t["puertos"].items(), key=lambda x: int(x[0])))
-print(t["dpid"].replace("of:", ""), t["ip"], p)
+print(t["dpid"].replace("of:", ""), t["ip"], p, "acceso" if "pabellon" in t else "core")
 PY
 )
 CTRL="tcp:${IP_ONOS_1}:6653 tcp:${IP_ONOS_2}:6653 tcp:${IP_ONOS_3}:6653"
-echo "$SW: dpid $DPID, LOCAL $IP/16, puertos $PUERTOS"
+if [ "$TIPO" = acceso ]; then TECHO=${PI_TECHO_ACCESO:-200}; else TECHO=${PI_TECHO_CORE:-100}; fi
+RAFAGA=${PI_RAFAGA:-25}
+echo "$SW ($TIPO): dpid $DPID, LOCAL $IP/16, puertos $PUERTOS, techo de Packet-In $TECHO pps y ráfaga $RAFAGA"
+
+# Parámetros de cada sesión con ONOS (ovs-vsctl set controller): no recrea br0 ni borra reglas.
+# Sondas de inactividad más cortas: si cae una instancia, el switch lo nota en ~10 s.
+ajustar_controladores() {
+  local c u
+  for c in $CTRL; do
+    u=$(ovs-vsctl --bare --columns=_uuid find controller target="\"$c\"")
+    [ -n "$u" ] || { echo "  sin sesión con $c: correr antes ovs_switch.sh $SW"; continue; }
+    ovs-vsctl set controller "$u" inactivity_probe=5000 max_backoff=2000 \
+      controller_rate_limit="$TECHO" controller_burst_limit="$RAFAGA"
+  done
+  ovs-vsctl --columns=target,controller_rate_limit,controller_burst_limit,is_connected list controller
+}
+if [ "$VER" = "--techo" ]; then
+  ajustar_controladores
+  exit 0
+fi
 
 # Verificación previa (antes de tocar OVS): cada interfaz existe, no es de gestión y no tiene IPv4
 DEFECTO=$(ip -o route show default | sed -n 's/.* dev \([^ ]*\).*/\1/p' | sort -u)
@@ -64,13 +89,9 @@ ip neigh replace "$IP_ONOS_1" lladdr "$MAC_ONOS_1" dev br0 nud permanent
 ip neigh replace "$IP_ONOS_2" lladdr "$MAC_ONOS_2" dev br0 nud permanent
 ip neigh replace "$IP_ONOS_3" lladdr "$MAC_ONOS_3" dev br0 nud permanent
 ovs-vsctl set-controller br0 $CTRL
-# Sondas de inactividad más cortas: si cae una instancia, el switch lo nota en ~10 s
-for c in $CTRL; do
-  ovs-vsctl set controller "$(ovs-vsctl --bare --columns=_uuid find controller target="\"$c\"")" \
-    inactivity_probe=5000 max_backoff=2000 2>/dev/null || true
-done
+ajustar_controladores >/dev/null
 sleep 3
 ovs-vsctl show
 ovs-ofctl -O OpenFlow13 show br0 | grep -E '^ [0-9]+\(' || true
 echo "Controladores: (is_connected=true cuando ONOS acepta la sesión)"
-ovs-vsctl --columns=target,is_connected,role list controller
+ovs-vsctl --columns=target,is_connected,role,controller_rate_limit,controller_burst_limit list controller

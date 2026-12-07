@@ -32,7 +32,7 @@ UTC = datetime.timezone.utc
 
 # ---------------------------------------------------------------------- interpretación del log
 
-# SesionInfo/Sesion.toString(): sesion 12 [alumno.demo ALUMNO 0a:..:01 en of:..01/2 IP 10.17.0.5 VLAN 101 ACTIVA]
+# SesionInfo/Sesion.toString(): sesion 12 [alumno.demo ALUMNO 0a:..:01 en of:..01/2 IP 10.16.17.5 VLAN 101 ACTIVA]
 SES = (r"sesion (?P<sid>\d+) \[(?P<u>\S+) (?P<rol>\S+) (?P<mac>\S+) en (?P<dpid>\S+)/(?P<puerto>\d+)"
        r"(?: IP (?P<ip>\S+))? VLAN (?P<vlan>-?\d+) (?P<estado>\w+)\]")
 # IncidenteVivo.toString() de M5: incidente 7 [alumno.demo ESCANEO FUERTE/CRITICO N2, 1 sesiones]

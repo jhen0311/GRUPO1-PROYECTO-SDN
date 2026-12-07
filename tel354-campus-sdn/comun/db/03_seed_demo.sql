@@ -83,7 +83,7 @@ VALUES ('02:00:00:00:99:01', 'equipo-previo', 'of:0000000000000002', 3);
 INSERT INTO sesion (usuario_id, dispositivo_id, switch_dpid, puerto, rol_efectivo_id, ip, vlan_id,
                     estado, inicio, fin, motivo_cierre)
 VALUES ((SELECT id FROM usuario WHERE uid_ldap='sancion.demo'), 1, 'of:0000000000000002', 3,
-        (SELECT id FROM rol WHERE nombre='ALUMNO'), '10.18.0.50', 102,
+        (SELECT id FROM rol WHERE nombre='ALUMNO'), '10.16.18.50', 102,
         'CERRADA', now() - interval '2 hours', now() - interval '1 hour', 'CUARENTENA');
 INSERT INTO incidente (sesion_id, requisito, tipo_ataque, fuente, severidad, accion, evidencia)
 VALUES (1, 'R3', 'SUPLANTACION', 'M4a', 'Fuerte', 'N3',

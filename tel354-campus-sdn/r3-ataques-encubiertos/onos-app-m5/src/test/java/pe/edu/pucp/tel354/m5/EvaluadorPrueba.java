@@ -30,7 +30,7 @@ public final class EvaluadorPrueba {
         verificar("criticidad 10.200.1.30 (BD académica)", c.de("10.200.1.30"), Criticidad.MAYOR);
         verificar("criticidad 10.200.0.13 (Kea)", c.de("10.200.0.13"), Criticidad.CRITICO);
         verificar("criticidad 10.200.2.20 (curso)", c.de("10.200.2.20"), Criticidad.MENOR);
-        verificar("criticidad 10.17.0.50 (otro usuario, por defecto)", c.de("10.17.0.50"), Criticidad.MAYOR);
+        verificar("criticidad 10.16.17.50 (otro usuario, por defecto)", c.de("10.16.17.50"), Criticidad.MAYOR);
 
         Evaluador.Contexto limpio = new Evaluador.Contexto();
         verificar("E1 escaneo de puertos a MAYOR", Evaluador.evaluar(TipoAtaque.ESCANEO_PUERTOS,

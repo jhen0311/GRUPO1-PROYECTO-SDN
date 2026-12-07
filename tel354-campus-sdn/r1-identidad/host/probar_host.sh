@@ -77,16 +77,16 @@ interface=$1
 echo "dhclient $([ $LIB = 1 ] && echo -r) $interface" >> "$SIM/registro"
 [ $LIB = 1 ] && exit 0
 [ "${SIM_DHCP:-OK}" = OK ] || exit 2
-new_ip_address=10.17.0.10; new_routers=10.16.0.1
+new_ip_address=10.16.17.10; new_routers=10.16.16.1
 make_resolv_conf() { echo "resolv.conf reescrito por $interface" >> "$SIM/registro"; }
 for h in "$TEL354_RAIZ_PRUEBA"/etc/dhcp/dhclient-enter-hooks.d/*; do [ -f "$h" ] && . "$h"; done
-echo "$new_ip_address/12" > "$SIM/dir/$interface"
-echo "10.16.0.0/12 dev $interface proto kernel" >> "$SIM/rutas"
+echo "$new_ip_address/20" > "$SIM/dir/$interface"
+echo "10.16.16.0/20 dev $interface proto kernel" >> "$SIM/rutas"
 if [ -n "${new_routers:-}" ]; then
   { echo "default via $new_routers dev $interface"; cat "$SIM/rutas"; } > "$SIM/rutas.n" && mv "$SIM/rutas.n" "$SIM/rutas"
 fi
 make_resolv_conf
-printf 'lease {\n  interface "%s";\n  fixed-address %s;\n  option routers 10.16.0.1;\n}\n' "$interface" "$new_ip_address" > "$LF"
+printf 'lease {\n  interface "%s";\n  fixed-address %s;\n  option routers 10.16.16.1;\n}\n' "$interface" "$new_ip_address" > "$LF"
 echo $$ > "$PF"
 EOF
 chmod +x "$T"/bin/*
@@ -139,13 +139,13 @@ equipo slice-tunel; correr "$AQUI/logout.sh" ens4
 [ $RC -ne 0 ] && [ "$(cat "$SIM/dir/ens4")" = "172.31.22.1/30" ]; ok "logout.sh ens4: se niega (es la portadora del túnel)" $?
 equipo slice-tunel; correr "$AQUI/login.sh"
 [ $RC -eq 0 ] && ens3_intacta; ok "login.sh sin argumento: sesión abierta y ens3 intacta" $?
-usa "wpa_supplicant vx-sw2" && usa "dhclient  vx-sw2" && [ "$(cat "$SIM/dir/vx-sw2")" = "10.17.0.10/12" ]
-ok "login.sh sin argumento: 802.1X y DHCP por vx-sw2 (10.17.0.10/12)" $?
-grep -q "^10.0.0.0/8 via 10.16.0.1 dev vx-sw2" "$SIM/rutas" && [ "$(grep -c '^default' "$SIM/rutas")" -eq 1 ]
+usa "wpa_supplicant vx-sw2" && usa "dhclient  vx-sw2" && [ "$(cat "$SIM/dir/vx-sw2")" = "10.16.17.10/20" ]
+ok "login.sh sin argumento: 802.1X y DHCP por vx-sw2 (10.16.17.10/20)" $?
+grep -q "^10.0.0.0/8 via 10.16.16.1 dev vx-sw2" "$SIM/rutas" && [ "$(grep -c '^default' "$SIM/rutas")" -eq 1 ]
 ok "login.sh: intranet por el gateway del rol y una sola ruta por defecto (la de gestión)" $?
 [ "$(cat "$SIM/dir/ens4")" = "172.31.22.1/30" ]; ok "login.sh: la portadora del túnel (ens4) conserva su IP" $?
 correr "$AQUI/wpa_accion.sh" vx-sw2 CONNECTED
-ens3_intacta && [ "$(cat "$SIM/dir/vx-sw2")" = "10.17.0.10/12" ]; ok "wpa_accion.sh vx-sw2 (reautenticación): renueva la IP, ens3 intacta" $?
+ens3_intacta && [ "$(cat "$SIM/dir/vx-sw2")" = "10.16.17.10/20" ]; ok "wpa_accion.sh vx-sw2 (reautenticación): renueva la IP, ens3 intacta" $?
 correr "$AQUI/wpa_accion.sh" ens3 CONNECTED
 [ $RC -ne 0 ] && ens3_intacta; ok "wpa_accion.sh ens3: se niega" $?
 correr "$AQUI/logout.sh" vx-sw2
@@ -174,7 +174,7 @@ ens3_intacta && usa "flush dev vx-sw3"; ok "logout.sh vx-sw3: limpia solo vx-sw3
 
 echo "== Host de Mininet (lo, h1-eth0; sin ens3): igual que antes"
 equipo mininet; correr "$AQUI/login.sh"
-[ $RC -eq 0 ] && usa "wpa_supplicant h1-eth0" && grep -q "^default via 10.16.0.1 dev h1-eth0" "$SIM/rutas"
+[ $RC -eq 0 ] && usa "wpa_supplicant h1-eth0" && grep -q "^default via 10.16.16.1 dev h1-eth0" "$SIM/rutas"
 ok "login.sh sin argumento: h1-eth0 y ruta por defecto del lease" $?
 ! grep -q "resolv.conf reescrito" "$SIM/registro"; ok "el hook sigue protegiendo /etc/resolv.conf de la VM" $?
 correr "$AQUI/logout.sh"
@@ -182,13 +182,13 @@ usa "flush dev h1-eth0" && [ $RC -eq 0 ]; ok "logout.sh sin argumento: limpia h1
 
 echo "== Hook de dhclient"
 hook() {   # interfaz del lease; imprime los routers que quedan
-  env PATH="$T/bin:$PATH" SIM="$SIM" sh -c 'interface=$1; new_routers=10.16.0.1; . "$2"; echo "${new_routers:-}"' _ "$1" "$AQUI/dhclient-hook-tel354"
+  env PATH="$T/bin:$PATH" SIM="$SIM" TEL354_RAIZ_PRUEBA="$T/raiz" sh -c 'interface=$1; new_routers=10.16.16.1; . "$2"; echo "${new_routers:-}"' _ "$1" "$AQUI/dhclient-hook-tel354"
 }
 equipo slice-tunel
 [ -z "$(hook vx-sw2)" ]; ok "VM con ens3, lease de vx-sw2: sin ruta por defecto" $?
-[ "$(hook ens3)" = "10.16.0.1" ]; ok "VM con ens3, lease de la propia ens3: no se altera" $?
+[ "$(hook ens3)" = "10.16.16.1" ]; ok "VM con ens3, lease de la propia ens3: no se altera" $?
 equipo mininet
-[ "$(hook h1-eth0)" = "10.16.0.1" ]; ok "equipo sin ens3: el lease conserva su ruta por defecto" $?
+[ "$(hook h1-eth0)" = "10.16.16.1" ]; ok "equipo sin ens3: el lease conserva su ruta por defecto" $?
 
 echo
 [ $FALLAS -eq 0 ] && echo "Resultado: todas las verificaciones pasan" || echo "Resultado: $FALLAS fallas"

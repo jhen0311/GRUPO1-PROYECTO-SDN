@@ -52,7 +52,7 @@ def reglas_acceso(pab, dev, m, permisos):
     R.append(regla(dev, 0, 10, [], []))
     # Tabla 1 (autorización, R2)
     for rol, octeto, ip, proto, puerto in permisos:
-        R.append(regla(dev, 1, 100, [eth_type("0x0800"), ipv4_src(f"10.{octeto}.0.0/12"),
+        R.append(regla(dev, 1, 100, [eth_type("0x0800"), ipv4_src(f"10.16.{octeto}.0/20"),
                                      ipv4_dst(f"{ip}/32")] + l4_dst(proto, puerto), [table(2)]))
     R.append(regla(dev, 1, 60, [eth_type("0x0800"), ipv4_dst("10.200.0.14/32"), ip_proto(17), udp_dst(53)], [table(2)]))
     for red in ("10.0.0.0/8", "172.16.0.0/16"):
@@ -74,12 +74,12 @@ def reglas_core(servidores, mac_ctl):
         R.append(regla(CORE, 0, 200, [eth_type("0x0800"), ipv4_dst(f"{ip}/32")],
                        [set_eth_dst(SVC_MAC), output(CORE_PORT["T"])]))
     for n in ACCESS:
-        R.append(regla(CORE, 0, 205, [eth_type("0x0800"), ipv4_dst(f"10.{112+n}.0.0/16")],
+        R.append(regla(CORE, 0, 205, [eth_type("0x0800"), ipv4_dst(f"10.16.{112+n}.0/24")],
                        [push_vlan(), set_vlan(999), output(CORE_PORT[n])]))
         for rol, b in ROLES.items():
             if rol == "CUARENTENA":
                 continue
-            R.append(regla(CORE, 0, 200, [eth_type("0x0800"), ipv4_dst(f"10.{b+n}.0.0/16")],
+            R.append(regla(CORE, 0, 200, [eth_type("0x0800"), ipv4_dst(f"10.16.{b+n}.0/24")],
                            [push_vlan(), set_vlan(100 + n), output(CORE_PORT[n])]))
     R.append(regla(CORE, 0, 200, [eth_type("0x0800"), ipv4_dst("172.16.0.0/16")],
                    [set_eth_dst(mac_ctl), output(CORE_PORT["C"])]))

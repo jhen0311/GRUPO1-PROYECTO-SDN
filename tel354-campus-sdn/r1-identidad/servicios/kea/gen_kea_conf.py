@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """
 Genera kea-dhcp4.conf a partir del plan de direccionamiento del AVZ07 (sección 4).
-- shared-network con un /12 por rol (b = 16·k) y un pool /16 por pabellón (b + N)
+- shared-network con un /20 por rol (10.16.b.0/20, b = 16·k) y un pool /24 por pabellón
+  (10.16.(b + N).0/24) — plan v10.4, dimensionado por puertos cableados
 - client-classes por la opción 82 que inserta M1: sub-opción 2 (Remote-ID) = k,
   sub-opción 1 (Circuit-ID) = N, ambas de 1 byte
 - leases en PostgreSQL y hook lease_cmds (lease4-del para el paso a cuarentena)
@@ -40,11 +41,11 @@ def main():
             cls = f"R_{nombre}_P{n:02d}"
             classes.append({"name": cls,
                             "test": f"relay4[2].hex == 0x{k:02x} and relay4[1].hex == 0x{n:02x}"})
-            pools.append({"pool": f"10.{b+n}.0.10 - 10.{b+n}.255.250", "client-class": cls})
+            pools.append({"pool": f"10.16.{b+n}.10 - 10.16.{b+n}.250", "client-class": cls})
         subnets.append({
-            "id": k, "subnet": f"10.{b}.0.0/12", "client-class": f"R_{nombre}",
+            "id": k, "subnet": f"10.16.{b}.0/20", "client-class": f"R_{nombre}",
             "pools": pools,
-            "option-data": [{"name": "routers", "data": f"10.{b}.0.1"}]})
+            "option-data": [{"name": "routers", "data": f"10.16.{b}.1"}]})
 
     conf = {"Dhcp4": {
         "interfaces-config": {"interfaces": [f"{a.iface}/{a.ip}"] + [x for x in a.extra.split(",") if x],

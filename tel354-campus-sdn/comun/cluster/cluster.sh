@@ -9,6 +9,8 @@
 #
 # Uso (como root en el Controlador, desde la raíz del repositorio):
 #   bash comun/cluster/cluster.sh crear      # genera la configuración y levanta los 6 contenedores
+#   bash comun/cluster/cluster.sh recrear onos-2  # v10.4 (C5): recrea una instancia con --init y heap fijo;
+#                                            # las otras dos siguen y le reenvían las apps al volver
 #   bash comun/cluster/cluster.sh inband     # (re)conecta onos-1..3 a la red in-band (tras reiniciarlos)
 #   bash comun/cluster/cluster.sh inband onos-1   # solo esa instancia (tras docker start onos-1)
 #   bash comun/cluster/cluster.sh estado     # contenedores, nodos del clúster y switches
@@ -30,6 +32,21 @@ GEN="$RAIZ/comun/cluster/generado"
 RED=onos-int
 
 pid() { docker inspect -f '{{.State.Pid}}' "$1"; }
+
+# v10.4 (C5): --init deja un init (tini) como PID 1, que reenvía el SIGTERM a ONOS: un docker stop o
+# restart cierra ONOS en orden en vez de matarlo a los 10 s. ONOS_JAVA_OPTS fija el heap de cada instancia.
+onos_run() {   # onos_run <N>
+  local i=$1 ip_o
+  eval ip_o=\$DOCKER_ONOS_$i
+  docker rm -f onos-$i >/dev/null 2>&1 || true
+  docker run -d --init --name onos-$i --hostname onos-$i --net $RED --ip "$ip_o" --restart unless-stopped \
+    -e ONOS_APPS="drivers,openflow,gui2" \
+    -e JAVA_OPTS="${ONOS_JAVA_OPTS:-}" \
+    -v "$GEN/onos-$i.json:/root/onos/config/cluster.json:ro" \
+    -v /etc/tel354/certs:/etc/tel354/certs:ro \
+    "$IMG_ONOS" >/dev/null
+  echo "  onos-$i en $ip_o (--init, JAVA_OPTS=${ONOS_JAVA_OPTS:-por defecto})"
+}
 
 # Interfaz macvlan dentro del contenedor (namespace de red del proceso), con IP y MAC fijas,
 # ruta a los servidores (10.200.0.0/16) por el gateway virtual y su ARP estático.
@@ -79,13 +96,7 @@ crear)
   sleep 10
   for i in 1 2 3; do
     eval ip_o=\$DOCKER_ONOS_$i
-    docker rm -f onos-$i >/dev/null 2>&1 || true
-    docker run -d --name onos-$i --hostname onos-$i --net $RED --ip "$ip_o" --restart unless-stopped \
-      -e ONOS_APPS="drivers,openflow,gui2" \
-      -v "$GEN/onos-$i.json:/root/onos/config/cluster.json:ro" \
-      -v /etc/tel354/certs:/etc/tel354/certs:ro \
-      "$IMG_ONOS" >/dev/null
-    echo "  onos-$i en $ip_o"
+    onos_run "$i"
   done
   sleep 5
   inband
@@ -95,6 +106,15 @@ crear)
   ;;
 inband)
   inband "${2:-}"
+  ;;
+recrear)
+  # De a una instancia y con las otras dos READY: el contenedor nuevo vuelve a unirse al clúster y
+  # recibe las apps instaladas de las otras dos. El vigía repone el in-band y la maestría al arrancar.
+  c=${2:?Uso: cluster.sh recrear onos-1|onos-2|onos-3}
+  [[ "$c" =~ ^onos-[123]$ ]] || { echo "Instancia no válida: $c"; exit 1; }
+  [ -f "$GEN/${c}.json" ] || { echo "Falta $GEN/${c}.json: correr antes cluster.sh crear"; exit 1; }
+  onos_run "${c#onos-}"
+  echo "Esperar READY (onos-cli 1 nodes); el vigía repone el in-band. Verificar: docker inspect -f '{{.HostConfig.Init}}' $c"
   ;;
 maestria)
   python3 "$RAIZ/comun/cluster/maestria.py" "${@:2}"
@@ -134,5 +154,5 @@ borrar)
   echo "Clúster eliminado."
   ;;
 *)
-  sed -n '2,19p' "$0"; exit 1 ;;
+  sed -n '2,21p' "$0"; exit 1 ;;
 esac

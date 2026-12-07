@@ -21,11 +21,11 @@ D2 = 24, N2 = 30, F2 = 3. Dos límites del modelo a tener en cuenta:
   - La captura 55 tiene un meter de 50 pps por switch: a más ritmo se pierden paquetes.
 
 Uso (root en el host, con la sesión ACTIVA):
-  python3 ataque.py puertos --destino 10.200.1.30 --puertos 20-35 --tasa 2
+  python3 ataque.py puertos --destino 10.200.1.10 --puertos 20-35 --tasa 2
   python3 ataque.py red --destinos 10.200.1.31-45 --puerto 22 --tasa 2
-  python3 ataque.py reiterado --destino 10.200.1.30 --puerto 5432 --intentos 30 --intervalo 9
-  python3 ataque.py ip-falsa --destino 10.200.1.10 --puerto 443 --ip-falsa 10.17.0.77
-  python3 ataque.py arp-falso --ip-falsa 10.16.0.1
+  python3 ataque.py reiterado --destino 10.200.1.10 --puerto 5432 --intentos 30 --intervalo 9
+  python3 ataque.py ip-falsa --destino 10.200.1.10 --puerto 443 --ip-falsa 10.16.17.77
+  python3 ataque.py arp-falso --ip-falsa 10.16.16.1
   (--simular: arma los paquetes y el registro sin enviarlos; no requiere root)
 """
 import argparse, csv, datetime, ipaddress, os, sys, time

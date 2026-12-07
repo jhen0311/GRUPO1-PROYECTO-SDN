@@ -12,7 +12,7 @@ La BD real del modelo (10.200.3.12:5432) no se toca: es PostgreSQL.
 v10 (C1): una IP por servidor (S-RECURSOS 10.200.1.10, S-CURSOS 10.200.2.10); el recurso se
 distingue por el puerto. Cada conexión deja una línea de acceso (hora UTC, origen, recurso y
 destino) en la salida estándar, que con systemd-run queda en el journal:
-  [acceso] 2026-11-29T15:04:05Z 10.17.0.13:51234 -> Biblioteca (HTTPS) 10.200.1.10:8443
+  [acceso] 2026-11-29T15:04:05Z 10.16.17.13:51234 -> Biblioteca (HTTPS) 10.200.1.10:8443
 Ver: journalctl -u tel354-recursos --no-pager | grep acceso
 
 Uso (dentro de svc): python3 scripts/servicios/recursos.py --json /run/tel354_recursos.json

@@ -148,3 +148,41 @@ La REST simulada de las pruebas fuera del slice ahora responde 415 como ONOS: co
 - **C4.** `M5Manager.alSesion()` ya retira las reglas de la sesión al recibir `SESSION_CLOSED`. Limitación: el evento es local a la instancia que atiende la sesión; si la maestría del switch cambiara entre la contención y el logout, las reglas durarían hasta su `hard_timeout` (≤ 3600 s).
 - **C5.** Dos hipótesis fueron incorrectas: una ruta sin gateway dejada por las pruebas manuales (el ARP ocurría en cada login normal) y que el DNS lo registraba `make_resolv_conf` (lo registraba el exit hook `resolved`). La causa y la corrección están en la sección v10.2.
 - **Pendientes conocidos (sin cambio de código).** `tel354:base` sigue mostrando, en cada instancia, los switches de los que fue master antes de un cambio de maestría (el estado solo se borra si el switch desaparece); solo el master actúa sobre cada switch (`isLocalMaster`), así que es solo de presentación. Memoria de VM-CLUSTER: por defecto cada JVM puede crecer hasta cerca de un cuarto de la RAM que ve, y tres ONOS más tres Atomix superan los 7,8 GiB; la swap es un colchón, y la solución de fondo es limitar el heap de cada ONOS al crear los contenedores en `cluster.sh`. Reiniciar los ONOS de uno en uno antes de una demo devuelve la memoria acumulada por reinstalaciones.
+
+## v10.4-máscara · Direccionamiento por puertos cableados (/20 por rol, /24 por pabellón)
+
+Responde a la observación del jurado (el plan reservaba demasiadas IP). El pool se dimensiona por puertos cableados (180 por pabellón, A4) y no por cuentas. Se conserva la fórmula 16k + N, trasladada al **tercer** octeto: IP = 10.16.(16k + N).h.
+
+| Elemento | v10.3 | v10.4-máscara |
+|---|---|---|
+| Bloque del rol (máscara que recibe el host) | 10.(16k).0.0/12 | 10.16.(16k).0/20 |
+| Pool del pabellón N | 10.(16k+N).0.0/16 | 10.16.(16k+N).0/24 (Kea: .10 a .250) |
+| Gateway virtual del rol | 10.(16k).0.1 | 10.16.(16k).1 (MAC sin cambio) |
+| Cuarentena (k = 7) | 10.(112+N).0.0/16 | 10.16.(112+N).0/24 |
+| Reglas | 21 en la Tabla 1; 9P + D + 1 + s en el core | **Iguales**: solo cambia la máscara del match |
+
+| Archivo | Cambio |
+|---|---|
+| `comun/tel354-api/.../Pipeline.java` | `gateway()` = 10.16.b.1; `esGateway()` lee el tercer octeto; constante `PREFIJO_USUARIOS` |
+| `r1-identidad/.../ProxyArp.java`, `GestorSesiones.java` | Gateway 10.16.b.1 y suplantación inequívoca del gateway con el nuevo plan |
+| `r2-autorizacion/.../nucleo/Tabla1.java` | Regla 100: `ip src 10.16.b.0/20` |
+| `comun/onos-app-base/.../nucleo/Regimen.java` | Reglas 200, 205 y 210 del core: `/24` (la condición «sin VLAN» de C2 no cambia) |
+| `r1-identidad/servicios/kea/gen_kea_conf.py` | Subnet /20 por rol, pool /24 por pabellón, routers 10.16.b.1 |
+| `r2-autorizacion/proactivo/*.py`, `comun/db/03_seed_demo.sql`, pruebas de M2 | Mismo plan (puentes antiguos, dato de demo y valores esperados) |
+
+Pruebas sin slice: `banco.sh` de tel354.base (52/52), `probar_m2.sh` (Tabla1Prueba), R2Prueba y RegimenPrueba: todas pasan.
+
+Despliegue (sin sesiones abiertas): S-SERVICIOS `setup_kea.sh` y borrar los leases viejos; VM-CLUSTER `instalar_api.sh`, `instalar_base.sh`, `instalar_m1.sh`, `instalar_m2.sh` e `instalar_r3.sh m3 m4a m5`. Los hosts no cambian: la máscara /20 y el gateway llegan por DHCP.
+
+## v10.4 · Parche del 06/12/2026 (validación en el slice)
+
+| # | Cambio | Archivos | En el slice |
+|---|---|---|---|
+| C1 | Techo de Packet-In: `controller_rate_limit` 200 pps en el acceso y 100 en los cores, `controller_burst_limit` 25 (mínimos de OVS: 100 y 25). `ovs_switch.sh SW --techo` lo aplica sin recrear `br0` | `comun/topo/slice/ovs_switch.sh`, `slice.env` | Aplicado el 06/12/2026 en los 4 switches; 3 controladores conectados y régimen sin cambios |
+| C2 | Pruebas, ejemplos y guías con el plan v10.4 (y una IP por servidor, v10) | `probar_host.sh`, `dhcp_relay_test.py`, `ataque.py`, `EvaluadorPrueba.java`, `campus_topo_demo.py`, `test_m6.py`, `GUIA_LAB6`, `DESPLIEGUE_LAB6`, `MANUAL_PRUEBAS_R1`, `MANUAL_GENERAL` | — |
+| C3 | Adaptador del IDS: sigue la rotación de `eve.json` (vaciado o reemplazo) y descarta las alertas incompletas sin detenerse (H-U5, H1); 11 pruebas | `r3-ataques-encubiertos/ids/` | Verificado el 06/12/2026 |
+| — | `logout.sh` también cierra los `dhclient` lanzados a mano sobre la interfaz (H-U1); el hook lee `if_gestion` bajo la raíz de prueba (H-U6) | `r1-identidad/host/` | Verificado el 06/12/2026 |
+| C4 | PostgreSQL 14 (el del slice) en vez de 16 | `slice.env`, `una_instancia.env`, `GUIA_LAB6` | — |
+| C5 | ONOS con `--init` (el SIGTERM llega a ONOS: `docker stop` deja de ser una caída abrupta) y heap fijo (`ONOS_JAVA_OPTS`, `-Xmx1536m`); `cluster.sh recrear onos-N` lo aplica de a una instancia | `comun/cluster/cluster.sh`, `slice.env` | **No aplicado**: se aplica antes de una prueba de estrés (T2) |
+
+Pruebas sin slice: `probar_unitarias.sh` 7 de 7, `banco.sh` 52/52 y `probar_host.sh` sin fallos.

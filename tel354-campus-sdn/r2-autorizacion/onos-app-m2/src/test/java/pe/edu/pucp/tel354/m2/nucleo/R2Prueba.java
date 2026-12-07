@@ -52,12 +52,12 @@ public final class R2Prueba {
         List<ReglaT1> t1 = Tabla1.reglas(pol, "10.200.0.14");
         ReglaT1 permiso = null;
         for (ReglaT1 r : t1) {
-            if (r.prioridad == 100 && "10.80.0.0/12".equals(r.ipOrigen) && "10.200.0.5/32".equals(r.ipDestino)) {
+            if (r.prioridad == 100 && "10.16.80.0/20".equals(r.ipOrigen) && "10.200.0.5/32".equals(r.ipDestino)) {
                 permiso = r;
             }
         }
         verificar(permiso != null && permiso.irATabla == 2 && permiso.proto == Politica.TCP && permiso.puertoDestino == 22,
-                  "permiso: T1 prio 100, src 10.80.0.0/12, dst 10.200.0.5/32 tcp:22 → goto 2");
+                  "permiso: T1 prio 100, src 10.16.80.0/20, dst 10.200.0.5/32 tcp:22 → goto 2");
         verificar(Pipeline.P_DENEGADO > Pipeline.P_PERMISO && Pipeline.P_CONTENCION > Pipeline.P_DENEGADO,
                   "denegación sobre el mismo tráfico gana: 300 (contención) > 150 (DROP) > 100 (permiso)");
         verificar(Pipeline.P_CAPTURA < Pipeline.P_PERMISO, "lo no permitido cae en la captura 55, por debajo del permiso");

@@ -12,7 +12,8 @@ esac
 # En las VM con interfaz de gestión (ens3, u otra en /etc/tel354/if_gestion), la ruta por defecto
 # es de gestión: el lease de la interfaz de datos no la reemplaza. La intranet (10.0.0.0/8) la
 # agrega login.sh por el gateway del rol. Un lease de la propia interfaz de gestión no se altera.
-tel354_gestion=$(head -1 /etc/tel354/if_gestion 2>/dev/null | tr -d '[:space:]')
+# TEL354_RAIZ_PRUEBA solo lo define probar_host.sh: en la simulación se lee su if_gestion, no el del equipo.
+tel354_gestion=$(head -1 "${TEL354_RAIZ_PRUEBA:-}/etc/tel354/if_gestion" 2>/dev/null | tr -d '[:space:]')
 tel354_gestion=${tel354_gestion:-ens3}
 if [ "$interface" != "$tel354_gestion" ] && ip -o link show dev "$tel354_gestion" >/dev/null 2>&1; then
   unset new_routers

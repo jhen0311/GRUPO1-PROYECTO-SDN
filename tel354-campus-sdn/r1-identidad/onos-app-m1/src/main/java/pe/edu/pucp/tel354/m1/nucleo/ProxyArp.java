@@ -12,7 +12,7 @@ import org.slf4j.LoggerFactory;
  * (LLSD R3, sección 5.1; cambios P1 y P3 de M1 v1.1). El ARP llega por la regla 800, que ya
  * tiene su meter ctl_P (10 pps por puerto).
  *
- * Solo se responde por el gateway 10.‹b›.0.1 del rol de la sesión: un `nmap -sn` dentro del /12
+ * Solo se responde por el gateway 10.16.‹b›.1 del rol de la sesión: un `nmap -sn` dentro del /20
  * no descubre ningún host. La comprobación del emisor va antes que la del ARP gratuito, porque
  * arpspoof envía respuestas o ARP gratuitos que anuncian la IP del gateway con la MAC del atacante.
  */
@@ -34,7 +34,7 @@ public class ProxyArp {
     }
 
     public static Ip4Address gateway(int octeto) {
-        return Ip4Address.valueOf("10." + octeto + ".0.1");
+        return Ip4Address.valueOf("10.16." + octeto + ".1");   // v10.4: 10.16.b.1
     }
 
     public void desdeHost(String dpid, int puerto, Ethernet eth) {

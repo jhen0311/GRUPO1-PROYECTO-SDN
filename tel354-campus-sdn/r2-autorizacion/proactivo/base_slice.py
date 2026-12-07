@@ -7,9 +7,9 @@ Instala lo que no depende de las sesiones (las reglas de sesión las pone M1 y l
 contención M5):
 
   SW-C1 y SW-C2 (Tabla 0)
-    210  tránsito etiquetado: VLAN 100+N -> hacia el switch de acceso N; VLAN 999 por /16 de Cuarentena
-    205  retorno a Cuarentena: 10.(112+N).0.0/16 -> push VLAN 999 -> hacia N
-    200  retorno a usuarios: 10.(b+N).0.0/16 -> push VLAN 100+N -> hacia N (una por rol y pabellón)
+    210  tránsito etiquetado: VLAN 100+N -> hacia el switch de acceso N; VLAN 999 por /24 de Cuarentena
+    205  retorno a Cuarentena: 10.16.(112+N).0/24 -> push VLAN 999 -> hacia N
+    200  retorno a usuarios: 10.16.(b+N).0/24 -> push VLAN 100+N -> hacia N (una por rol y pabellón)
     200  servidores 10.200.x.y/32 -> MAC del servidor -> su puerto trusted (+ espejo al IDS en SW-C2)
     200  plano de control 172.16.0.10-13/32 -> MAC del nodo -> su puerto
     190  resto de IPv4 -> salida (SW-C2: hacia SW-C1; SW-C1: Internet, + espejo al IDS)
@@ -91,16 +91,16 @@ def reglas_core(nombre, espejo=True):
     # Tránsito ya etiquetado (prioridad mayor que las de push, que también lo verían)
     for n, puerto in c["pabellones"].items():
         R.append(regla(dev, 0, 210, [vlan(100 + int(n)), eth_type("0x0800")], [output(puerto)]))
-        R.append(regla(dev, 0, 210, [vlan(999), eth_type("0x0800"), ipv4_dst(f"10.{112 + int(n)}.0.0/16")],
+        R.append(regla(dev, 0, 210, [vlan(999), eth_type("0x0800"), ipv4_dst(f"10.16.{112 + int(n)}.0/24")],
                        [output(puerto)]))
     # Retorno a usuarios sin etiqueta (desde servidores, el plano de control o Internet)
     for n, puerto in c["pabellones"].items():
         n = int(n)
-        R.append(regla(dev, 0, 205, [eth_type("0x0800"), ipv4_dst(f"10.{112 + n}.0.0/16")],
+        R.append(regla(dev, 0, 205, [eth_type("0x0800"), ipv4_dst(f"10.16.{112 + n}.0/24")],
                        [push_vlan(), set_vlan(999), output(puerto)]))
         for rol, b in ROLES.items():
             if rol != "CUARENTENA":
-                R.append(regla(dev, 0, 200, [eth_type("0x0800"), ipv4_dst(f"10.{b + n}.0.0/16")],
+                R.append(regla(dev, 0, 200, [eth_type("0x0800"), ipv4_dst(f"10.16.{b + n}.0/24")],
                                [push_vlan(), set_vlan(100 + n), output(puerto)]))
     # Servidores: todos en el SW-C2
     for srv, d in TOPO["servidores"].items():
@@ -141,7 +141,7 @@ def reglas_acceso(dev, m, permisos):
     R.append(regla(dev, 0, 10, [], []))
     # Tabla 1 (autorización, R2)
     for rol, octeto, ip, proto, puerto in permisos:
-        R.append(regla(dev, 1, 100, [eth_type("0x0800"), ipv4_src(f"10.{octeto}.0.0/12"),
+        R.append(regla(dev, 1, 100, [eth_type("0x0800"), ipv4_src(f"10.16.{octeto}.0/20"),
                                      ipv4_dst(f"{ip}/32")] + l4_dst(proto, puerto), [table(2)]))
     R.append(regla(dev, 1, 60, [eth_type("0x0800"), ipv4_dst(f"{ENV['IP_DNS']}/32"), ip_proto(17), udp_dst(53)],
                    [table(2)]))

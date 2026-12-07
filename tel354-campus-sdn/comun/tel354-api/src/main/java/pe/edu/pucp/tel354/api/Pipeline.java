@@ -62,14 +62,20 @@ public final class Pipeline {
         return 100 + pabellon;
     }
 
-    /** Segundo octeto base del rol k (b = 16·k). */
+    /**
+     * Plan v10.4 (/20 por rol y /24 por pabellón): IP = 10.16.(16k + N).h.
+     * «octeto» es b = 16·k, ahora en el TERCER octeto; el bloque del rol es 10.16.b.0/20.
+     */
+    public static final String PREFIJO_USUARIOS = "10.16.";
+
+    /** Octeto base del rol k (b = 16·k), tercer octeto de la IP. */
     public static int octeto(int k) {
         return 16 * k;
     }
 
-    /** Gateway virtual del rol: 10.b.0.1. */
+    /** Gateway virtual del rol: 10.16.b.1. */
     public static Ip4Address gateway(int octeto) {
-        return Ip4Address.valueOf("10." + octeto + ".0.1");
+        return Ip4Address.valueOf(PREFIJO_USUARIOS + octeto + ".1");
     }
 
     /** MAC del gateway virtual del rol: 02:00:00:00:00:‹b› (02:00:00:00:00:k0). */
@@ -77,11 +83,12 @@ public final class Pipeline {
         return MacAddress.valueOf(String.format("02:00:00:00:00:%02x", octeto & 0xff));
     }
 
-    /** true si la IP es el gateway virtual de algún rol (10.16.0.1 ... 10.112.0.1). */
+    /** true si la IP es el gateway virtual de algún rol (10.16.16.1 ... 10.16.112.1). */
     public static boolean esGateway(Ip4Address ip) {
         byte[] b = ip.toOctets();
-        int o2 = b[1] & 0xff;
-        return (b[0] & 0xff) == 10 && o2 % 16 == 0 && o2 >= 16 && o2 <= 112 && b[2] == 0 && b[3] == 1;
+        int o3 = b[2] & 0xff;
+        return (b[0] & 0xff) == 10 && (b[1] & 0xff) == 16 && o3 % 16 == 0 && o3 >= 16 && o3 <= 112
+               && (b[3] & 0xff) == 1;
     }
 
     /**

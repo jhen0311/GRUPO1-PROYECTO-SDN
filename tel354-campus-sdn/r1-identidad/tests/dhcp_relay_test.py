@@ -5,7 +5,7 @@ Prueba del servicio DHCP tal como lo usa M1 (AVZ07, secciones 4 y 6.4).
 Se comporta como el relay de M1: envía DISCOVER y REQUEST con giaddr = 172.16.0.10
 y la opción 82 (sub-opción 1 = pabellón N, sub-opción 2 = código de rol k,
 sub-opción 11 = server identifier override) y mide la latencia del intercambio.
-Verifica que la IP concedida pertenezca al pool 10.(16k + N).0.0/16.
+Verifica que la IP concedida pertenezca al pool 10.16.(16k + N).0/24 (plan v10.4).
 
 Uso (en la topología: desde el namespace raíz, que tiene 172.16.0.10):
   python3 r1-identidad/tests/dhcp_relay_test.py --casos 1:1,3:2,5:1 --repeticiones 20
@@ -98,7 +98,7 @@ def main():
     print(f"{'k:N':6} {'IP concedida':16} {'pool esperado':16} {'router':12} {'server-id':13} {'lease':6} {'ms':>6}")
     for caso in a.casos.split(","):
         k, n = map(int, caso.split(":"))
-        red = ipaddress.ip_network(f"10.{16*k+n}.0.0/16")
+        red = ipaddress.ip_network(f"10.16.{16*k+n}.0/24")
         for _ in range(a.repeticiones):
             r = intercambio(sock, k, n, a.timeout)
             ok = r is not None and ipaddress.ip_address(r["ip"]) in red

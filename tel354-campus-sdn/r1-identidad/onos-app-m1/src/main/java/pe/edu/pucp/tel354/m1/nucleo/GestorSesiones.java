@@ -540,7 +540,9 @@ public class GestorSesiones {
         byte[] b = ip.toOctets();
         int o1 = b[0] & 0xff;
         int o2 = b[1] & 0xff;
-        boolean gateway = o1 == 10 && o2 % 16 == 0 && o2 >= 16 && o2 <= 112 && b[2] == 0 && b[3] == 1;
+        int o3 = b[2] & 0xff;
+        // v10.4: gateway del rol = 10.16.b.1 (b = 16·k, tercer octeto)
+        boolean gateway = o1 == 10 && o2 == 16 && o3 % 16 == 0 && o3 >= 16 && o3 <= 112 && (b[3] & 0xff) == 1;
         boolean servidor = o1 == 10 && o2 == 200;
         boolean control = o1 == 172 && o2 == 16;
         return gateway || servidor || control;

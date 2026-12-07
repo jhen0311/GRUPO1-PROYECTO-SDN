@@ -21,9 +21,9 @@ import java.util.Map;
  *       T2 180  VLAN presente, IPv4 -> pop VLAN, uplink
  * Core
  *   M8  210  VLAN 100+N, IPv4 -> puerto de N                       (por pabellón)
- *       210  VLAN 999, IPv4 a 10.(112+N).0.0/16 -> puerto de N
- *       205  sin VLAN, IPv4 a 10.(112+N).0.0/16 -> push VLAN 999, puerto de N
- *       200  sin VLAN, IPv4 a 10.(16k+N).0.0/16 -> push VLAN 100+N, puerto de N  (k = 1..6)
+ *       210  VLAN 999, IPv4 a 10.16.(112+N).0/24 -> puerto de N
+ *       205  sin VLAN, IPv4 a 10.16.(112+N).0/24 -> push VLAN 999, puerto de N
+ *       200  sin VLAN, IPv4 a 10.16.(16k+N).0/24 -> push VLAN 100+N, puerto de N  (k = 1..6)
  *       200  IPv4 al prefijo de un destino fijo -> [MAC], su puerto [+ espejo al IDS]
  *       190  resto de IPv4 -> salida por defecto [+ espejo]   (solo con dos cores)
  *         0  drop
@@ -53,7 +53,7 @@ public final class Regimen {
     public static final int P_CORE_SALIDA = 190;
     public static final int P_CORE_DEFECTO = 0;
 
-    /** El plan 10.(16k+N).0.0/16 deja N entre 1 y 15 dentro del /12 de cada rol. */
+    /** El plan 10.16.(16k+N).0/24 deja N entre 1 y 15 dentro del /20 de cada rol (v10.4). */
     public static final int PABELLON_MAX = 15;
 
     /**
@@ -127,7 +127,7 @@ public final class Regimen {
                 continue;
             }
             int vlan = 100 + n;                                        // Pipeline.vlanPabellon(n)
-            String cuarentena = "10." + (16 * Pipeline.K_CUARENTENA + n) + ".0.0/16";
+            String cuarentena = "10.16." + (16 * Pipeline.K_CUARENTENA + n) + ".0/24";
             r.add(new Regla(Regla.Modulo.M8, 0, P_CORE_TRANSITO, n, 0).conVlan(vlan).eth(ETH_IPV4).salir(p));
             r.add(new Regla(Regla.Modulo.M8, 0, P_CORE_TRANSITO, n, 1).conVlan(Pipeline.VLAN_CUARENTENA)
                           .eth(ETH_IPV4).haciaIp(cuarentena).salir(p));
@@ -135,7 +135,7 @@ public final class Regimen {
                           .haciaIp(cuarentena).push(Pipeline.VLAN_CUARENTENA).salir(p));
             for (int k = 1; k < Pipeline.K_CUARENTENA; k++) {
                 r.add(new Regla(Regla.Modulo.M8, 0, P_CORE_RETORNO, n, k).conVlan(Regla.VLAN_NINGUNA).eth(ETH_IPV4)
-                              .haciaIp("10." + (16 * k + n) + ".0.0/16").push(vlan).salir(p));
+                              .haciaIp("10.16." + (16 * k + n) + ".0/24").push(vlan).salir(p));
             }
         }
         for (int i = 0; i < destinos.size(); i++) {

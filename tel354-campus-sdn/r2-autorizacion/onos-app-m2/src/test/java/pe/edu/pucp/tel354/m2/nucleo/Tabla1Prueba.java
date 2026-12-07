@@ -62,10 +62,10 @@ public final class Tabla1Prueba {
         verificar(prioridades.equals(Arrays.asList(60, 58, 58, 57, 55, 55, 50, 0)),
                   "comunes como base_slice.py: " + prioridades);
         ReglaT1 cien = t1.get(0);
-        verificar("10.16.0.0/12".equals(cien.ipOrigen) && "10.200.1.10/32".equals(cien.ipDestino)
+        verificar("10.16.16.0/20".equals(cien.ipOrigen) && "10.200.1.10/32".equals(cien.ipDestino)
                           && cien.proto == Politica.TCP && cien.puertoDestino == 443 && cien.irATabla == 2
                           && cien.tipo == ReglaT1.TIPO_ROL && cien.id == 1 && cien.indice == 1,
-                  "100 del Alumno: src 10.16.0.0/12, dst /32, tcp:443, goto 2, cookie (0x03, recurso 1, k 1)");
+                  "100 del Alumno: src 10.16.16.0/20, dst /32, tcp:443, goto 2, cookie (0x03, recurso 1, k 1)");
         ReglaT1 c55 = Tabla1.comunes(dns).get(4);
         verificar(c55.controlador && c55.meter == ReglaT1.Meter.CAPTURA && "10.0.0.0/8".equals(c55.ipDestino),
                   "55: 10.0.0.0/8 con meter captura al controlador");

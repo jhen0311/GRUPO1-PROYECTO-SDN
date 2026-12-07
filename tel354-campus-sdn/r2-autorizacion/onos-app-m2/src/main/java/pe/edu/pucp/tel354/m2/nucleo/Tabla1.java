@@ -8,7 +8,7 @@ import java.util.List;
  * base_auto.py --solo-tabla1 (base_slice.py, reglas_acceso), ahora calculada por M2.
  *
  * <pre>
- *  100  ip src 10.‹b›.0.0/12, dst ‹recurso›/32, tcp|udp:‹puerto›  -> goto 2   (una por fila de v_permiso_efectivo)
+ *  100  ip src 10.16.‹b›.0/20, dst ‹recurso›/32, tcp|udp:‹puerto›  -> goto 2   (una por fila de v_permiso_efectivo)
  *   60  ip dst ‹DNS›/32 udp:53                                    -> goto 2
  *   58  vlan 999, ip dst 10.0.0.0/8                               -> drop     (Cuarentena aislada)
  *   58  vlan 999, ip dst 172.16.0.0/16                            -> drop
@@ -36,7 +36,7 @@ public final class Tabla1 {
         List<ReglaT1> r = new ArrayList<>();
         for (Politica.Permiso x : p.permisos()) {
             r.add(ReglaT1.permiso(x.recursoId, x.codigoRol())
-                          .desde("10." + x.octeto + ".0.0/12").hacia(x.ip + "/32").l4(x.proto, x.puerto)
+                          .desde("10.16." + x.octeto + ".0/20").hacia(x.ip + "/32").l4(x.proto, x.puerto)
                           .tabla(T_ENTREGA));
         }
         r.addAll(comunes(dns));

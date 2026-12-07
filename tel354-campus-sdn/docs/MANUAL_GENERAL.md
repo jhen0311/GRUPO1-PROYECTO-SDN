@@ -32,7 +32,7 @@ Las pruebas de cada requerimiento están en manuales aparte:
 | Autenticación | M1 es un autenticador 802.1X de paso (RFC 3579). El túnel EAP-TTLS/PAP va de extremo a extremo entre el supplicant y FreeRADIUS; ONOS nunca ve la contraseña |
 | Identidad y privilegios | LDAP guarda las credenciales (SHA-512 crypt). PostgreSQL es la fuente del rol, los cursos, las sesiones y el vencimiento de las cuentas de invitado |
 | DHCP | Kea externo (la app DHCP de ONOS solo maneja un rango y no clasifica por opción 82). M1 hace de relay con la opción 82: sub-opción 1 = N (pabellón) y sub-opción 2 = k (rol) |
-| Direccionamiento | IP 10.(16k+N).x.y/12, gateway virtual 10.(16k).0.1 con MAC 02:00:00:00:00:‹16k›. VLAN 100+N, o 999 en cuarentena |
+| Direccionamiento | IP 10.16.(16k+N).h/20 (v10.4: /20 por rol, /24 por pabellón), gateway virtual 10.16.(16k).1 con MAC 02:00:00:00:00:‹16k›. VLAN 100+N, o 999 en cuarentena |
 | Autorización | R2 proactiva: reglas 100 por rol. Servidores de cursos por inscripción: una regla 110 por sesión y servidor |
 | Cookie | `appId (63–48) | tipo (47–40) | id (39–8) | índice (7–0)` |
 | Modo de trabajo | Red automática (sin `--manual`). Login y logout manuales (`entrar.sh` y `logout.sh`) |

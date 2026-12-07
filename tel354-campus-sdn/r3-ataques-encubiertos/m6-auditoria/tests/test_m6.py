@@ -13,7 +13,7 @@ import m6_colector as C   # noqa: E402
 import m6_registro as R   # noqa: E402
 
 K = "2026-11-12T15:04:05,123 | INFO  | m2 | M2Manager | 227 - pe.edu.pucp.tel354.tel354-m2 - 2.0.0 | "
-SES_A = "sesion 12 [alumno.demo ALUMNO 0a:00:00:00:00:01 en of:0000000000000001/2 IP 10.17.0.5 VLAN 101 ACTIVA]"
+SES_A = "sesion 12 [alumno.demo ALUMNO 0a:00:00:00:00:01 en of:0000000000000001/2 IP 10.16.17.5 VLAN 101 ACTIVA]"
 SES_N = "sesion 12 [alumno.demo ALUMNO 0a:00:00:00:00:01 en of:0000000000000001/2 VLAN 101 AUTENTICADA]"
 INC = "incidente 7 [alumno.demo ESCANEO FUERTE/CRITICO N2, 1 sesiones]"
 
@@ -29,7 +29,7 @@ CASOS = [
     ("M1: ACTIVA " + SES_A + " con 1 reglas 110 (SessionReady)", "SESION_ACTIVA", 12, "alumno.demo"),
     ("M1: CERRADA " + SES_A + " (DESCONEXION)", "SESION_CERRADA", 12, "alumno.demo"),
     ("M1: CERRADA " + SES_A + " (reautenticación)", "SESION_CERRADA", 12, "alumno.demo"),
-    ("M1: BindingViolation (ARP) " + SES_A + " usa 10.16.0.1 (concedida 10.17.0.5) [inequívoca]", "SUPLANTACION",
+    ("M1: BindingViolation (ARP) " + SES_A + " usa 10.16.16.1 (concedida 10.16.17.5) [inequívoca]", "SUPLANTACION",
      12, "alumno.demo"),
     ("M1: revocación de la sesión 12 (CUARENTENA) pedida por rest:onos", "SESION_REVOCADA", 12, None),
     ("M1: incidente 7: 1 sesiones del usuario 3 pasan a cuarentena", "CUARENTENA_APLICADA", None, None),
