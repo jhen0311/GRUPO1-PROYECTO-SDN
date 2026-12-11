@@ -1,7 +1,6 @@
-# R5 · Seguridad perimetral
+# r5-perimetral · R5: seguridad perimetral
 
-Switch edge con funciones de firewall e IDS hacia Internet.
+**No implementado** (R5 no es requisito del Grupo 01). Lo que ya existe y lo que falta:
 
-Estado: por implementar. Se apoya en la topología y los servicios de `comun/` y en las sesiones de `r1-identidad/`.
-
-Qué falta construir y con qué partes del escenario base se integra: `docs/MANUAL_GENERAL.md`, sección 9, y `docs/PLAN_MODULOS.md`
+- Suricata recibe la copia del borde (SW-C1) y de los servidores (SW-C2), y sus alertas entran a M4a (`../r3-ataques-encubiertos/ids`).
+- Falta la salida a Internet en el slice, las reglas de bloqueo del borde en M8 (listas de IP y dominios maliciosos) y el descarte del tráfico entrante no solicitado hacia 10.0.0.0/8 y 172.16.0.0/16.

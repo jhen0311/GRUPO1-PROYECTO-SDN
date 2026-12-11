@@ -1,91 +1,153 @@
-<div align="center">
+# tel354-campus-sdn · Prototipo de la red de campus SDN (v10.4)
 
-# Red de campus SDN · Zero Trust
+Código del prototipo del Grupo 01 (TEL354, PUCP 2026-2): una red de campus Zero Trust con ONOS 2.7.0 como controlador, Open vSwitch con OpenFlow 1.3 como plano de datos y los servicios de identidad (FreeRADIUS, OpenLDAP, PostgreSQL y Kea). Ningún equipo tiene red hasta autenticarse con 802.1X; luego solo alcanza lo que permiten su rol y sus cursos, y su comportamiento se vigila para detectar y contener ataques internos.
 
-### Arquitectura de red de campus universitario basada en SDN/OpenFlow, con autenticación 802.1X y control de acceso dinámico por rol
+Los módulos son **apps propias de ONOS** (bundles OSGi en Java 11) que usan solo la API pública del controlador: no se modifica ONOS.
 
-**TEL354 · Redes Definidas por Software**<br>
-Pontificia Universidad Católica del Perú · 2026-2 · **Grupo 01**
+## Contenido
 
-<br>
-
-[![ONOS](https://img.shields.io/badge/ONOS-2.7.0-0B5394?style=for-the-badge)](https://opennetworking.org/onos/)
-[![OpenFlow](https://img.shields.io/badge/OpenFlow-1.3-2E7D32?style=for-the-badge)](https://opennetworking.org/)
-[![Open vSwitch](https://img.shields.io/badge/Open%20vSwitch-OVS-455A64?style=for-the-badge)](https://www.openvswitch.org/)
-[![Java](https://img.shields.io/badge/Java-11-F57C00?style=for-the-badge)](https://openjdk.org/projects/jdk/11/)
-
-</div>
-
----
-
-## Contexto
-
-En una red de campus tradicional, cualquier equipo conectado a una toma de red recibe conectividad y puede alcanzar los servidores internos: la red **confía por ubicación**. En un campus con miles de usuarios (alumnos, docentes, personal administrativo, TI e invitados), ese modelo deja expuestos los recursos académicos y administrativos.
-
-Este proyecto propone una red de campus basada en **SDN (Software-Defined Networking)** con un enfoque **Zero Trust**: ningún equipo recibe acceso por estar conectado; cada usuario debe **autenticarse** y la red le concede **solo lo que su rol permite**.
-
-## Objetivo
-
-Diseñar e implementar una arquitectura de red de campus en la que un controlador SDN (**ONOS**) programe dinámicamente los switches (**Open vSwitch**, vía **OpenFlow 1.3**) según la identidad y el rol de cada usuario. La arquitectura cumple cinco requerimientos de seguridad:
-
-| | Requerimiento |
-|:-:|---|
-| **R1** | Identidad y sesión: autenticación 802.1X y asignación de IP según rol |
-| **R2** | Autorización: acceso a recursos según rol y cursos inscritos |
-| **R3** | Detección y mitigación de ataques encubiertos de usuarios autenticados |
-| **R4** | Detección y mitigación de ataques DDoS |
-| **R5** | Seguridad perimetral |
-
-R1 y R2 establecen quién entra a la red y a qué puede acceder. R3, R4 y R5 abordan las **amenazas contra la intranet** que persisten aun con ese control, y que la arquitectura debe detectar y mitigar:
-
-- **R3 · Ataques encubiertos:** un usuario que ya se autenticó puede abusar de su acceso, por ejemplo escaneando la red en busca de servicios o suplantando la identidad de otro equipo. El controlador detecta estos comportamientos y contiene al usuario de forma escalonada.
-- **R4 · DDoS:** inundaciones de tráfico desde uno o varios equipos internos para saturar un servidor o el propio controlador. Se detectan por volumen y se limitan en el switch.
-- **R5 · Seguridad perimetral:** amenazas que entran o salen por el borde hacia Internet. El switch edge actúa como firewall, apoyado por un IDS.
-
-## Cómo funciona
-
-Cuando un switch se conecta, el controlador le instala por sí solo su **régimen base**: las reglas que no dependen de ningún usuario. Para sumar un pabellón basta con registrar su switch en la base de datos.
-
-Cuando un usuario conecta su equipo, el puerto **no tiene red**. El equipo se autentica con **802.1X** y ONOS valida sus credenciales contra el servidor de autenticación, del que obtiene su **rol**. Con la sesión aceptada, el usuario recibe una IP por DHCP y ONOS instala en el switch de acceso **solo las reglas OpenFlow que su rol permite**. Al cerrar la sesión o vencer su tiempo, esas reglas se retiran y el puerto vuelve a quedar sin acceso.
-
-## Módulos
-
-Cada módulo es una app propia de ONOS (bundle OSGi en Java) que usa solo la API pública del controlador. Comparten eventos y servicios a través del bundle común `tel354-api`.
-
-| Módulo | Función | Estado |
+| Directorio | Qué contiene | README |
 |---|---|---|
-| **M1** · Identidad y sesiones | 802.1X, sesión por rol, relay DHCP, proxy ARP del gateway | Validado en el slice |
-| **M2** · Autorización | Matriz de permisos por rol (Tabla 1) y denegaciones | En desarrollo |
-| **M3** · Monitoreo | Contadores de las reglas vigiladas | Validado en el slice |
-| **M4a** · Detección | Ventanas de tiempo sobre el comportamiento de cada sesión | Implementado, por validar |
-| **M5** · Mitigación | Contención escalonada (N1, N2) y cuarentena (N3) | Validado en el slice |
-| **M6** · Auditoría | Registro de eventos de seguridad | Pendiente |
-| **M7 + M8** · Régimen base y caminos fijos | Reglas base de cada switch y caminos del core, al detectarlo | Validado en el slice |
+| `comun/` | Lo que usan todos los requerimientos: API común, régimen base (M7 + M8), clúster, configuración, base de datos y topología | [comun](comun/README.md) |
+| `r1-identidad/` | R1: M1 (802.1X, sesión, relay DHCP), FreeRADIUS, OpenLDAP, Kea y el cliente del host | [r1-identidad](r1-identidad/README.md) |
+| `r2-autorizacion/` | R2: M2 (matriz rol × recurso en la Tabla 1 y denegación) | [r2-autorizacion](r2-autorizacion/README.md) |
+| `r3-ataques-encubiertos/` | R3: M3, M4a, M5, M6 (auditoría) e IDS | [r3-ataques-encubiertos](r3-ataques-encubiertos/README.md) |
+| `r4-ddos/`, `r5-perimetral/` | R4 y R5: contemplados en el diseño, no implementados | [r4](r4-ddos/README.md) · [r5](r5-perimetral/README.md) |
+| `scripts/` | Certificados, pruebas unitarias y servicios de prueba (DNS y recursos) | [scripts](scripts/README.md) |
+| `docs/` | Guías de despliegue y de pruebas, y registro de cambios | [docs](docs/README.md) |
 
-## Entorno de pruebas
+| Módulo | App de ONOS | Dónde | Función |
+|---|---|---|---|
+| — | `tel354.api` | `comun/tel354-api` | Servicios, eventos, cookies y constantes del pipeline |
+| M7 + M8 | `tel354.base` | `comun/onos-app-base` | Régimen base de cada switch y caminos fijos del core |
+| M1 | `tel354.m1` | `r1-identidad/onos-app-m1` | 802.1X, sesiones, relay DHCP y proxy ARP |
+| M2 | `tel354.m2` | `r2-autorizacion/onos-app-m2` | Tabla 1 (permisos por rol) y denegación (DROP 150) |
+| M3 | `tel354.m3` | `r3-ataques-encubiertos/onos-app-m3` | Contadores de las reglas vigiladas |
+| M4a | `tel354.m4a` | `r3-ataques-encubiertos/onos-app-m4a` | Ventanas deslizantes y alertas del IDS |
+| M5 | `tel354.m5` | `r3-ataques-encubiertos/onos-app-m5` | Contención N0–N3, REST y consola de TI |
+| M6 | servicio Python | `r3-ataques-encubiertos/m6-auditoria` | Auditoría en `auth_log` |
 
-La arquitectura se valida sobre un **slice del VNRT**, el testbed del laboratorio, que sirve como maqueta de la red de campus: un switch core, dos switches de acceso que representan dos pabellones y cuatro hosts de usuario, cada uno en su propia VM con Open vSwitch o Linux. ONOS corre en Docker en la VM del controlador, junto a los servicios de identidad y direccionamiento.
+## Entorno
 
-La red virtual del slice descarta las tramas 802.1X, así que, por ahora, el login viaja por un túnel VXLAN entre cada host y su switch de acceso. Es una medida provisional, hasta que el laboratorio habilite el reenvío de esas tramas.
+El prototipo se despliega en el **slice del VNRT** (14 VMs). Todos los scripts toman sus direcciones de `comun/config/slice.env` y `comun/config/topologia_slice.json`.
 
-La primera versión se desarrolló en **Mininet** con ONOS 1.13 y sigue documentada en el repositorio.
+| VM | Función | Datos |
+|---|---|---|
+| vm-cluster | 3 ONOS + 3 Atomix (Docker), M6 | in-band 172.16.0.10 (host), .11–.13 (onos-1..3) |
+| sw-c1, sw-c2 | Cores (sw-c1 es además el bastión SSH) | LOCAL 172.16.0.21 y .22 |
+| sw-a1, sw-a2 | Acceso de los pabellones 1 y 2 | LOCAL 172.16.0.23 y .24 |
+| s-identidad | FreeRADIUS, OpenLDAP, PostgreSQL | 10.200.3.10, .11, .12 |
+| s-servicios | Kea DHCP, DNS, gestión TI | 10.200.0.13, .14, .5 |
+| s-recursos, s-cursos | Recursos del campus y de los cursos | 10.200.1.10 y 10.200.2.10 |
+| ids-suricata | Suricata y su adaptador hacia M4a | 10.200.0.20 |
+| ubuntu-1, kali-1, ubuntu-2, kali-2 | Usuarios (las Kali hacen de atacante interno) | IP por login |
 
-## Tecnologías
+La gestión va por una red fuera de banda (192.168.100.0/24) a través del bastión sw-c1; ningún script toca la interfaz de gestión (`ens3`, `eth0` en las Kali).
 
-| Área | Tecnología |
+## Manual breve de despliegue
+
+Todo se ejecuta como root (`sudo -i`) desde `/root/tel354-campus-sdn` de cada VM. La guía completa, con los resultados esperados de cada paso, es [`docs/DESPLIEGUE_LAB6.md`](docs/DESPLIEGUE_LAB6.md).
+
+**1. Repositorio y paquetes.** Copiar esta carpeta a `/root/tel354-campus-sdn` en las 14 VMs (desde el bastión, con `scp`), desactivar `unattended-upgrades` e instalar los paquetes de cada VM (Tabla 2 de la guía): Docker, OpenJDK 11 y Maven en vm-cluster; `openvswitch-switch` en los switches; PostgreSQL, slapd y FreeRADIUS en s-identidad; Kea y BIND en s-servicios; Suricata en ids-suricata; `wpasupplicant` e `isc-dhcp-client` en los hosts.
+
+**2. Switches.** Descubrir qué interfaz va a cada enlace con `comun/topo/slice/mapear_enlaces.py` (corrige `topologia_slice.json`) y crear el bridge de cada switch (también fija el techo de Packet-In):
+
+```bash
+bash comun/topo/slice/ovs_switch.sh SW-A1      # en cada switch: SW-A1, SW-A2, SW-C1 o SW-C2
+```
+
+**3. Red de los servidores.** En s-servicios, s-identidad, s-recursos, s-cursos e ids-suricata:
+
+```bash
+bash comun/topo/slice/red_servidor.sh S-IDENTIDAD ens4     # nombre de la VM e interfaz de datos
+```
+
+**4. Identidad (s-identidad).**
+
+```bash
+bash scripts/gen_certs.sh
+python3 comun/db/gen_usuarios.py
+bash comun/db/setup_db.sh
+bash r1-identidad/servicios/ldap/setup_ldap.sh
+bash r1-identidad/servicios/radius/setup_radius.sh
+systemctl enable --now freeradius
+```
+
+Copiar `/etc/tel354/certs/ca.pem` a la misma ruta en vm-cluster y en los cuatro hosts.
+
+**5. DNS y recursos.** En s-servicios, `bash scripts/servicios/setup_dns.sh`. En s-recursos y s-cursos:
+
+```bash
+systemd-run --unit tel354-recursos -p WorkingDirectory=$PWD python3 -u scripts/servicios/recursos.py --json comun/config/recursos_slice.json
+```
+
+**6. Clúster y apps (vm-cluster).**
+
+```bash
+export JAVA_HOME=/usr/lib/jvm/java-11-openjdk-amd64
+for d in comun/tel354-api comun/onos-app-base r1-identidad/onos-app-m1 r2-autorizacion/onos-app-m2 \
+         r3-ataques-encubiertos/onos-app-m3 r3-ataques-encubiertos/onos-app-m4a r3-ataques-encubiertos/onos-app-m5; do
+  (cd $d && mvn -q clean install -DskipTests -Dcheckstyle.skip) && echo "OK $d"
+done
+bash comun/cluster/cluster.sh crear          # 3 Atomix + 3 ONOS e interfaces in-band
+bash comun/cluster/cluster.sh maestria       # maestría por región (pabellón y core)
+bash comun/cluster/cluster.sh vigia          # servicio que restablece una instancia al reiniciarse
+python3 comun/config/fijar_mac.py --ver      # MAC de los servidores: "Faltan: ninguna"
+bash comun/tel354-api/instalar_api.sh --sin-compilar
+bash comun/onos-app-base/instalar_base.sh --sin-compilar
+bash r1-identidad/onos-app-m1/instalar_m1.sh --sin-compilar
+bash r3-ataques-encubiertos/instalar_r3.sh --sin-compilar m2 m3 m4a m5
+```
+
+El orden importa: `api → base → m1 → m2 → m3 → m4a → m5` (cada app declara las que necesita).
+
+**7. Kea (s-servicios),** cuando el plano in-band ya alcanza PostgreSQL: `bash r1-identidad/servicios/kea/setup_kea.sh ens4`.
+
+**8. Auditoría e IDS.** En vm-cluster, `bash r3-ataques-encubiertos/m6-auditoria/instalar_m6.sh`; en ids-suricata, `bash r3-ataques-encubiertos/ids/instalar_ids.sh`.
+
+**9. Hosts.** Dejar la interfaz de datos sin IP (`ip addr flush dev ens4 scope global`). En las Kali, declarar la gestión con `echo eth0 > /etc/tel354/if_gestion` y usar `eth1`.
+
+### Comprobación
+
+| Dónde | Comando | Esperado |
+|---|---|---|
+| vm-cluster | `bash comun/cluster/cluster.sh estado` | 3 nodos READY y 4 switches disponibles |
+| vm-cluster | `onos-cli 1 "apps -a -s"` | `tel354.api`, `base`, `m1`, `m2`, `m3`, `m4a` y `m5` ACTIVE |
+| vm-cluster | `onos-cli todos tel354:base` | Acceso: 7/7 reglas y 2/2 meters; cores: 33 y 32 reglas |
+| sw-a1 | `ovs-ofctl -O OpenFlow13 dump-flows br0 \| grep -c cookie` | 30 entradas sin sesiones |
+| s-identidad, s-servicios | `systemctl is-active postgresql slapd freeradius` / `kea-dhcp4-server named` | `active` |
+
+## Uso
+
+En un host (cuentas de prueba: `alumno01`…`alumno20`, `docente01`…, `jp01`…, `ti01`…, con la clave `<Rol>2026!`, por ejemplo `Alumno2026!`):
+
+```bash
+bash r1-identidad/host/login.sh ens4          # eth1 en las Kali; pide usuario y clave
+curl -s http://10.200.1.10:443/               # Campus Virtual: permitido a casi todos los roles
+bash r1-identidad/host/logout.sh ens4
+```
+
+| Qué ver | Dónde y comando |
 |---|---|
-| Controlador SDN | ONOS 2.7.0 en Docker (apps propias en Java 11/OSGi) |
-| Plano de datos | Open vSwitch · OpenFlow 1.3 |
-| Pruebas | Slice del VNRT · Mininet 2.3 (versión inicial) |
-| Autenticación | IEEE 802.1X · EAP-TTLS · FreeRADIUS · OpenLDAP |
-| Datos y direccionamiento | PostgreSQL · ISC Kea DHCP |
-| Scripts | Python 3 · Bash |
+| Sesiones | vm-cluster: `onos-cli todos tel354:sesiones` |
+| Log de los módulos | vm-cluster: `onos-logs "M1\|M2\|M4a\|M5" 20` |
+| Reglas de un switch | sw-a1: `ovs-ofctl -O OpenFlow13 dump-flows br0 --no-stats` |
+| Incidentes y modo de R3 | vm-cluster: `onos-cli 1 tel354:incidentes`, `onos-cli 1 tel354:r3-modo` |
+| Auditoría | s-identidad: consulta a `auth_log` ([m6-auditoria](r3-ataques-encubiertos/m6-auditoria/README.md)) |
 
-## Repositorio
+## Pruebas
 
-El código está en [`tel354-campus-sdn/`](tel354-campus-sdn/), organizado por requerimiento (`r1-identidad/`, `r2-autorizacion/`, `r3-ataques-encubiertos/`…), con lo común en `comun/`. La guía de despliegue y validación en el slice es [`docs/VALIDACION.md`](tel354-campus-sdn/docs/VALIDACION.md).
+- **Unitarias (sin ONOS ni slice):** `bash scripts/probar_unitarias.sh` (M1, M2, M5, tel354.base, M6 y adaptador del IDS) y `bash comun/onos-app-base/banco/banco.sh` (régimen base contra un ONOS simulado).
+- **Funcionales en el slice:** los casos R1-01 a R3-06 del plan de pruebas se ejecutan con `login.sh`, `curl`, `nmap`, `r3-ataques-encubiertos/pruebas/ataque.py` y las consolas indicadas arriba. El plan, las fichas de cada caso y los resultados están en la Parte IV del informe final; los procedimientos detallados, en [`docs/GUIA_LAB6.md`](docs/GUIA_LAB6.md).
 
-<div align="center">
-<br>
-<sub>Proyecto académico · TEL354 · PUCP 2026-2</sub>
-</div>
+## Tras reiniciar una VM
+
+| VM | Qué volver a ejecutar |
+|---|---|
+| vm-cluster | Nada si `tel354-vigia` está activo; si no, `cluster.sh inband` y `cluster.sh maestria` |
+| Un switch | `bash comun/topo/slice/ovs_switch.sh <SW>` |
+| Un servidor o el IDS | `bash comun/topo/slice/red_servidor.sh <VM> <interfaz>`; en s-recursos y s-cursos, el `systemd-run` del paso 5 |
+
+## Antecedente: maqueta de Mininet
+
+La primera versión se desarrolló en Mininet con ONOS 1.13 (`comun/config/demo.env`, `comun/topo/campus_topo_demo.py`, `docs/MANUAL_GENERAL.md`). Se conserva como referencia; la versión vigente es la del slice.

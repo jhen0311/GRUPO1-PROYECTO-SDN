@@ -1,18 +1,26 @@
-# R3 · Detección y mitigación de ataques encubiertos en la intranet
+# r3-ataques-encubiertos · R3: detección y mitigación de ataques encubiertos
 
-Escaneo de red y de puertos, suplantación de IP y ARP, insistencia sobre recursos denegados y ataques «todos a uno» de usuarios autenticados. Se construye sobre el escenario de R1 y R2.
+Detecta lo que hace mal un usuario ya autenticado (escaneo de puertos y de red, insistencia sobre recursos negados, ataques coordinados, suplantación de IP o ARP, fuerza bruta y peticiones maliciosas) y lo contiene de forma escalonada: N1 bloquea un destino, N2 restringe la sesión y N3 (cuarentena) exige confirmación de TI o evidencia inequívoca.
 
-Diseño de bajo nivel: [`docs/LLSD_R3.md`](docs/LLSD_R3.md) (fuente del documento Word; figuras en `docs/`, regenerables con `figs.py`).
+| Subdirectorio | Contenido |
+|---|---|
+| [`onos-app-m3/`](onos-app-m3/README.md) | M3 (`tel354.m3`): contadores de las reglas vigiladas |
+| [`onos-app-m4a/`](onos-app-m4a/README.md) | M4a (`tel354.m4a`): ventanas deslizantes y alertas del IDS |
+| [`onos-app-m5/`](onos-app-m5/README.md) | M5 (`tel354.m5`): incidentes, contención, REST y consola de TI |
+| [`m6-auditoria/`](m6-auditoria/README.md) | M6: auditoría en `auth_log` (servicio Python en vm-cluster) |
+| [`ids/`](ids/README.md) | Suricata y su adaptador hacia M4a |
+| [`config/`](config/README.md) | Umbrales, ventanas y criticidad (network config) |
+| [`pruebas/`](pruebas/README.md) | Generador de ataques para las pruebas |
+| [`docs/`](docs/README.md) | Diseño de bajo nivel de R3 y sus figuras |
 
-| Módulo | App de ONOS | Función |
-|---|---|---|
-| tel354-api | bundle (en `comun/`) | Eventos y servicios compartidos |
-| M2 | tel354.m2 | Slow-path de la regla 55: DROP 150 y AuthorizationDenied |
-| M3 | tel354.m3 | Contadores cada 5 s (regla 301 de N2) |
-| M4a | tel354.m4a | Ventanas W₁ = 10 s y W₂ = 600 s; ThreatSuspected |
-| M5 | tel354.m5 | Evaluación, contención N0–N2 (reglas 300–302), reserva de 96 entradas, confirmación N3; API REST y comandos `tel354:*` |
-| M6 | (provisional: servicio `m6-auditoria/`, fuera de ONOS) | auth_log |
+M2 (denegación, fuente principal de evidencia) está en `../r2-autorizacion/onos-app-m2`.
 
-Requisitos previos en M1 (LLSD, Tabla 2): proxy ARP solo del gateway con evento ArpProbe, BindingViolation de las reglas 505 y 800, eventos de sesión, revocación y paso forzado a cuarentena.
+## Instalación (vm-cluster)
 
-Estado (v2.0, ONOS 2.7): M5 implementado (`onos-app-m5`, con API REST `/onos/campus/v1`, comandos `tel354:*` y simulación de eventos para probarlo solo); `onos-app-m3` y `onos-app-m4a` (completas). M2 vive en `../r2-autorizacion/onos-app-m2` (Tabla 1, `policy_changed` y slow-path), y M6, por ahora, en `m6-auditoria/` como servicio fuera de ONOS. El IDS (Suricata pasivo) y su adaptador hacia M4a están en `ids/` (`instalar_ids.sh`); las alertas entran por la REST propia de M4a (`POST /onos/campus-ids/v1/alertas`). Configuración en `config/r3-netcfg.json`; instalación con `instalar_r3.sh`. Orden de implementación: Tabla 27 del LLSD. Fichas de cada módulo, acuerdos comunes y estructura prevista: [`../docs/PLAN_MODULOS.md`](../docs/PLAN_MODULOS.md).
+```bash
+bash r3-ataques-encubiertos/instalar_r3.sh [--sin-compilar] m2 m3 m4a m5    # en ese orden; carga config/
+```
+
+## Modos
+
+`onos-cli 1 "tel354:r3-modo OBSERVACION"` registra los incidentes sin contener (para medir y calibrar); `ACTIVO` aplica la contención. Los incidentes se revisan con `tel354:incidentes` y se resuelven con `tel354:incidente-confirmar` o `tel354:incidente-descartar`.

@@ -1,0 +1,14 @@
+# docs · Guías y registro de cambios
+
+| Documento | Contenido | Vigencia |
+|---|---|---|
+| [`DESPLIEGUE_LAB6.md`](DESPLIEGUE_LAB6.md) | Guía de despliegue en el slice, fase por fase, con el resultado esperado de cada paso y la recuperación tras reinicios | **Vigente** (desde la v10.3, además: `cluster.sh maestria` y `cluster.sh vigia`) |
+| [`GUIA_LAB6.md`](GUIA_LAB6.md) | Despliegue detallado y plan de pruebas de cada módulo en el slice | Vigente |
+| [`CAMBIOS_V10.md`](CAMBIOS_V10.md) | Cambios de la v10 a la v10.4: una IP por servidor, maestría por región, direcciones /20–/24, techo de Packet-In | Vigente |
+| [`MANUAL_PRUEBAS_R1.md`](MANUAL_PRUEBAS_R1.md), [`MANUAL_PRUEBAS_R2.md`](MANUAL_PRUEBAS_R2.md) | Pruebas de R1 y R2 | Referencia |
+| [`PLAN_MODULOS.md`](PLAN_MODULOS.md) | Acuerdos comunes entre módulos (cookies, hilos, logs, roles de BD) | Referencia |
+| [`CAMBIOS_V8.md`](CAMBIOS_V8.md), [`PENDIENTES.md`](PENDIENTES.md) | Ajustes al slice del LAB6 y pendientes de etapas anteriores | Histórico |
+| [`GUIA_LAB5.md`](GUIA_LAB5.md), [`MANUAL_GENERAL.md`](MANUAL_GENERAL.md) | Topología del LAB5 y maqueta de Mininet con ONOS 1.13 | Histórico |
+| `gen_guia_docx.py` | Genera la versión Word de las guías | — |
+
+Para replicar el prototipo basta con el manual del [README principal](../README.md) y `DESPLIEGUE_LAB6.md`.
