@@ -472,6 +472,40 @@ public final class BancoBase {
            "salida por defecto: c1 a Internet con copia al IDS (4 + 5), c2 hacia c1 (2)");
         ok(coherente(o) && o.rechazadas.get() == 0, "estado coherente en los cuatro switches" + nota(o));
         app.detener();
+
+        titulo("E19. R5: borde en c1 (WAN en el puerto 4 con MAC, espejo 5) y lista de bloqueo de 3 IP");
+        SimOnos b = new SimOnos();
+        b.conectar("c1", 1, 2, 3, 4, 5);
+        b.conectar("c2", 1, 2, 3, 4, 5, 6, 7, 8, 9);
+        b.conectar("1", 1, 2, 3);
+        b.conectar("2", 1, 2, 3);
+        App appB = new App(b, inv, 0);
+        appB.valores.cores = new ArrayList<>();
+        appB.valores.cores.add(new BaseConfig.CoreCfg(c1, Arrays.asList(
+                new BaseConfig.DestinoCfg("10.200.0.0/16", "", 2),
+                new BaseConfig.DestinoCfg("172.16.0.10/32", "02:16:00:00:00:10", 3),
+                new BaseConfig.DestinoCfg("172.16.0.11/32", "02:16:00:00:00:11", 3),
+                new BaseConfig.DestinoCfg("172.16.0.12/32", "02:16:00:00:00:12", 3),
+                new BaseConfig.DestinoCfg("172.16.0.13/32", "", 2)),
+                hacia1, new BaseConfig.DestinoCfg(null, "02:00:00:00:00:fd", 4, 5),
+                Arrays.asList("203.0.113.7/32", "198.51.100.0/24", "1.0.0.1/32")));
+        appB.valores.cores.add(new BaseConfig.CoreCfg(c2, Arrays.asList(
+                new BaseConfig.DestinoCfg("10.200.3.12/32", "fa:16:3e:00:03:12", 5, 8),
+                new BaseConfig.DestinoCfg("10.200.0.20/32", "fa:16:3e:00:00:20", 9),
+                new BaseConfig.DestinoCfg("172.16.0.13/32", "02:16:00:00:00:13", 3),
+                new BaseConfig.DestinoCfg("172.16.0.11/32", "", 2)),
+                new HashMap<>(), new BaseConfig.DestinoCfg(null, "", 2)));
+        appB.arrancar();
+        b.enlazar("c1", 1, "1", 1);
+        b.enlazar("c2", 1, "2", 1);
+        b.enlazar("c1", 2, "c2", 2);
+        ok(esperar(() -> reglas(b, "c1") == 25 + 2 * 3 && reglas(b, "c2") == 24, 8000),
+           "c1 = 25 + 2L (195 y 220) = 31; c2 sin borde = 24 (" + reglas(b, "c1") + ", " + reglas(b, "c2") + ")");
+        ok(salidas(b, "c1", "T0 190").equals(Arrays.asList(4, 5)), "190 a la WAN con copia al IDS (4 + 5)");
+        ok(salidas(b, "c1", "T0 195").equals(Arrays.asList(5)) && salidas(b, "c1", "T0 220").equals(Arrays.asList(5)),
+           "195 y 220: lo bloqueado solo va al IDS (5)");
+        ok(coherente(b) && b.rechazadas.get() == 0, "estado coherente con el borde" + nota(b));
+        appB.detener();
     }
 
     private static String nota(SimOnos o) {

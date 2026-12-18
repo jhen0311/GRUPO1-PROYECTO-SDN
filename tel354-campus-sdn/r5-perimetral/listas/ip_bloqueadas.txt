@@ -1,0 +1,4 @@
+# R5 · Lista FINAL del borde (la genera actualizar_listas.py: locales + fuente pública).
+# La lee gen_base_netcfg.py (reglas 195 y 220 de M8 en SW-C1). No editar a mano: editar ip_locales.txt.
+# Generada: 2026-12-16 22:10:57 -0500 · locales 1 · fuente 0 (sin fuente) · tope 256 · recortadas 0
+1.0.0.1/32

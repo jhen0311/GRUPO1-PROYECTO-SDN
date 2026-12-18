@@ -34,6 +34,9 @@ final class Traductor {
         if (r.ethType != null) {
             s.matchEthType((short) r.ethType.intValue());
         }
+        if (r.ipOrigen != null) {
+            s.matchIPSrc(Ip4Prefix.valueOf(r.ipOrigen));
+        }
         if (r.ipDestino != null) {
             s.matchIPDst(Ip4Prefix.valueOf(r.ipDestino));
         }

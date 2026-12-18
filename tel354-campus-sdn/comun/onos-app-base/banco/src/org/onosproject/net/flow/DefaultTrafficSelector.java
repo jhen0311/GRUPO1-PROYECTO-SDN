@@ -20,6 +20,7 @@ public final class DefaultTrafficSelector implements TrafficSelector {
             public Builder matchVlanId(VlanId v) { s.c.put(Criterion.Type.VLAN_VID, v); return this; }
             public Builder matchEthType(short t) { s.c.put(Criterion.Type.ETH_TYPE, String.format("0x%04x", t & 0xffff)); return this; }
             public Builder matchIPDst(IpPrefix p) { s.c.put(Criterion.Type.IPV4_DST, p); return this; }
+            public Builder matchIPSrc(IpPrefix p) { s.c.put(Criterion.Type.IPV4_SRC, p); return this; }
             public TrafficSelector build() { return s; }
         };
     }

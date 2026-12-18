@@ -383,7 +383,10 @@ public class BaseManager {
             modulo = "M8";
             st.rol = "core";
             deseadas = Regimen.core(pabellonesDelCore(st, d, faltas), destinos(st, d, core, faltas),
-                                    defecto(d, core, faltas));
+                                    defecto(d, core, faltas), core.bloqueo);
+            if (core.bloqueo.size() > Regimen.BLOQUEO_MAX) {
+                faltas.add("lista de bloqueo recortada a " + Regimen.BLOQUEO_MAX + " de " + core.bloqueo.size());
+            }
         } else {
             modulo = "M7";
             Map<String, Integer> inv = pabellones;
@@ -694,7 +697,8 @@ public class BaseManager {
             faltas.add("salida por defecto sin puerto");
             return null;
         }
-        return new Regimen.Destino(null, null, core.defecto.puerto, core.defecto.espejo);
+        // R5: con "mac", la 190 reescribe la MAC de destino hacia el puerto WAN (NAT del switch)
+        return new Regimen.Destino(null, core.defecto.mac, core.defecto.puerto, core.defecto.espejo);
     }
 
     private int puertoLibre(Estado st, DeviceId core) {

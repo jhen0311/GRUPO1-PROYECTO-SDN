@@ -1,5 +1,5 @@
 {
-  "_comentario": "Puertos OpenFlow del piloto (LAB6, Tabla 3), ajustados al slice real (v8). ovs_switch.sh fija cada número con ofport_request; la columna nic es la interfaz Linux de la VM del switch: se comprueba y corrige con comun/topo/slice/mapear_enlaces.py. En SW-C1, ens3 es la WAN del VNRT y ens4 la red de gestión (bastión): ninguna va al bridge, por eso no hay puerto 4 (Internet) y la salida por defecto queda en 0 hasta resolver F10. El slice no trae el enlace E12: el IDS usa un único enlace con SW-C2 (puerto 8) para el espejo E11 y para sus alertas. v10 (C1): S-RECURSOS y S-CURSOS con una sola IP; sus recursos se distinguen por puerto (tabla recurso), así que el core tiene un destino fijo por servidor y no por recurso.",
+  "_comentario": "Puertos OpenFlow del piloto (LAB6, Tabla 3), ajustados al slice real (v8). ovs_switch.sh fija cada número con ofport_request; la columna nic es la interfaz Linux de la VM del switch: se comprueba y corrige con comun/topo/slice/mapear_enlaces.py. En SW-C1, ens3 es la WAN del VNRT y ens4 la red de gestión (bastión): ninguna va al bridge, por eso no hay puerto 4 (Internet) y la salida por defecto quedaba en 0 hasta resolver F10. R5 (v10.5): wan0 es un puerto interno de OVS (ofport 4) que entrega el tráfico de Internet al Linux de SW-C1, que hace NAT por ens3 (r5-perimetral/borde_sw_c1.sh); la 190 reescribe la MAC de destino a salida_mac, la de wan0. El slice no trae el enlace E12: el IDS usa un único enlace con SW-C2 (puerto 8) para el espejo E11 y para sus alertas. v10 (C1): S-RECURSOS y S-CURSOS con una sola IP; sus recursos se distinguen por puerto (tabla recurso), así que el core tiene un destino fijo por servidor y no por recurso.",
   "switches": {
     "SW-A1": {"dpid": "of:0000000000000001", "ip": "172.16.0.23", "pabellon": 1,
               "puertos": {"1": {"nic": "ens4", "hacia": "SW-C1", "enlace": "E1"},
@@ -13,6 +13,7 @@
               "puertos": {"1": {"nic": "ens6", "hacia": "SW-A1", "enlace": "E1"},
                           "2": {"nic": "ens5", "hacia": "SW-C2", "enlace": "E3"},
                           "3": {"nic": "ens7", "hacia": "Controlador", "enlace": "E4"},
+                          "4": {"nic": "wan0", "hacia": "Internet (NAT de SW-C1)", "enlace": "WAN", "interno": true},
                           "5": {"nic": "ens8", "hacia": "IDS-Suricata", "enlace": "E17"}}},
     "SW-C2": {"dpid": "of:00000000000000c2", "ip": "172.16.0.22",
               "puertos": {"1": {"nic": "ens5", "hacia": "SW-A2", "enlace": "E2"},
@@ -38,6 +39,6 @@
     "onos-3":       {"ip": "172.16.0.13", "mac": "02:16:00:00:00:13", "switch": "SW-C2", "puerto": 3}
   },
   "espejos": {"SW-C1": 5, "SW-C2": 8},
-  "cores": {"SW-C1": {"hacia_SW-C2": 2, "pabellones": {"1": 1, "2": 2}, "salida": 0},
+  "cores": {"SW-C1": {"hacia_SW-C2": 2, "pabellones": {"1": 1, "2": 2}, "salida": 4, "salida_mac": "02:00:00:00:00:fd"},
             "SW-C2": {"hacia_SW-C1": 2, "pabellones": {"1": 2, "2": 1}, "salida": 2}}
 }

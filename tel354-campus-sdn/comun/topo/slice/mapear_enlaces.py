@@ -149,6 +149,8 @@ def comparar(rutas, aplicar):
                 por_host.setdefault(x["h"].lower(), []).append((nic, x))
         usadas = set()
         for n, p in sorted(ds["puertos"].items(), key=lambda x: int(x[0])):
+            if p.get("interno"):                      # wan0 (R5): puerto interno de OVS, sin enlace
+                continue
             esperado = NOMBRE_HOST.get(p["hacia"], p["hacia"]).lower()
             cand = por_host.get(esperado, [])
             if len(cand) == 1:

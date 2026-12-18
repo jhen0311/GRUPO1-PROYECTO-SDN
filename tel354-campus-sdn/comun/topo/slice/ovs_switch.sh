@@ -29,7 +29,8 @@ VER=${2:-}
 read -r DPID IP PUERTOS TIPO < <(python3 - "$RAIZ/comun/config/topologia_slice.json" "$SW" <<'PY'
 import json, sys
 t = json.load(open(sys.argv[1]))["switches"][sys.argv[2]]
-p = ",".join(f"{n}={v['nic']}" for n, v in sorted(t["puertos"].items(), key=lambda x: int(x[0])))
+# Los puertos "interno" (wan0 de SW-C1, R5) no son interfaces de la VM: los crea r5-perimetral/borde_sw_c1.sh
+p = ",".join(f"{n}={v['nic']}" for n, v in sorted(t["puertos"].items(), key=lambda x: int(x[0])) if not v.get("interno"))
 print(t["dpid"].replace("of:", ""), t["ip"], p, "acceso" if "pabellon" in t else "core")
 PY
 )

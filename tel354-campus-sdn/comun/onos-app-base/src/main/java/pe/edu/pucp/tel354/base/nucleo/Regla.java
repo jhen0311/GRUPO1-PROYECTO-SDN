@@ -34,6 +34,8 @@ public final class Regla {
     public Integer ethType;
     public Integer vlan;
     public String ipDestino;
+    /** R5: IP de origen (bloqueo de lo que entra desde Internet). */
+    public String ipOrigen;
 
     // Acciones, en este orden: meter, push, set VLAN, pop, set MAC destino, salida o tabla
     /** Puerto cuyo meter ctl_P se aplica (lo resuelve el adaptador). */
@@ -59,6 +61,7 @@ public final class Regla {
     public Regla eth(int t) { ethType = t; return this; }
     public Regla conVlan(int v) { vlan = v; return this; }
     public Regla haciaIp(String prefijo) { ipDestino = prefijo; return this; }
+    public Regla desdeIp(String prefijo) { ipOrigen = prefijo; return this; }
     public Regla meter(int puerto) { meterDePuerto = puerto; return this; }
     public Regla push(int v) { pushVlan = true; fijarVlan = v; return this; }
     public Regla pop() { popVlan = true; return this; }
@@ -70,7 +73,7 @@ public final class Regla {
     /** true si la regla descarta (sin acciones). */
     public boolean descarta() {
         return meterDePuerto == null && !pushVlan && !popVlan && macDestino == null
-                && salida == null && irATabla == null;
+                && salida == null && espejo == null && irATabla == null;
     }
 
     /** Clave única dentro del switch (equivale a la cookie sin el appId). */
@@ -84,6 +87,7 @@ public final class Regla {
         if (puertoEntrada != null) { m.append("in_port=").append(puertoEntrada).append(' '); }
         if (vlan != null) { m.append("vlan=").append(vlan == VLAN_PRESENTE ? "presente" : vlan == VLAN_NINGUNA ? "ninguna" : vlan).append(' '); }
         if (ethType != null) { m.append(String.format("eth_type=0x%04x ", ethType)); }
+        if (ipOrigen != null) { m.append("ip_src=").append(ipOrigen).append(' '); }
         if (ipDestino != null) { m.append("ip_dst=").append(ipDestino).append(' '); }
         StringBuilder a = new StringBuilder();
         if (meterDePuerto != null) { a.append("meter(ctl_").append(meterDePuerto).append(") "); }

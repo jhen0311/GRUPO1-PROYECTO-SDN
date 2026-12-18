@@ -6,7 +6,7 @@ Suricata pasivo en la VM ids-suricata. Recibe la copia del tráfico autorizado h
 |---|---|
 | `local.rules` | Firmas propias: fuerza bruta SSH (sid 1000001), fuerza bruta HTTP (1000002) y petición maliciosa (1000004) |
 | `ids_adapter.py`, `ids-adapter.service` | Adaptador `eve.json` → `POST /onos/campus-ids/v1/alertas`; deduplica en 5 s y limita a 20 alertas/s |
-| `instalar_ids.sh` | Instala Suricata (sin editar su `suricata.yaml`) y el adaptador como servicios |
+| `instalar_ids.sh` | Instala Suricata (sin editar su `suricata.yaml`) y el adaptador como servicios. Si existe `r5-perimetral/ids/r5.rules` (firmas del borde, R5), la agrega a las reglas |
 | `suricata-slice.yaml` | Valores de referencia que aplica el instalador |
 | `tests/test_ids_adapter.py` | Pruebas del adaptador |
 

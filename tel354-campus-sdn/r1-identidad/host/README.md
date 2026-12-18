@@ -4,7 +4,7 @@ Lo que haría el cliente 802.1X del sistema operativo al conectar el cable. Se e
 
 | Archivo | Función |
 |---|---|
-| `login.sh <if>` | Pide usuario y clave, autentica con EAP-TTLS (valida la CA de FreeRADIUS) y pide la IP por DHCP. Cierra antes cualquier sesión previa en la interfaz |
+| `login.sh <if>` | Pide usuario y clave, autentica con EAP-TTLS (valida la CA de FreeRADIUS) y pide la IP por DHCP. Cierra antes cualquier sesión previa en la interfaz. Si el host no tiene ruta por defecto, la agrega por el gateway del rol (salida a Internet, R5; `TEL354_INTERNET=0` la omite) |
 | `logout.sh <if>` | EAPOL-Logoff (M1 cierra la sesión y retira sus reglas), libera el lease y limpia la interfaz |
 | `interfaz.sh`, `wpa_accion.sh`, `dhclient-hook-tel354` | Apoyo de los anteriores: nunca tocan la interfaz de gestión |
 | `probar_host.sh` | Prueba local de los scripts, sin red |

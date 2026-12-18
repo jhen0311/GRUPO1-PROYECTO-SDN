@@ -1,0 +1,7 @@
+# TEL354 R5 - firmas del borde. Las genera r5-perimetral/actualizar_listas.py: no editar a mano.
+# classtype trojan-activity -> categoría «A Network Trojan was detected» -> M4a: FIRMA_MALICIOSA
+# (M5 contiene al host en su switch de acceso). misc-attack: solo registro.
+alert ip $HOME_NET any -> [1.0.0.1/32] any (msg:"TEL354 R5 salida hacia IP de la lista negra"; threshold: type limit, track by_src, count 1, seconds 10; classtype:trojan-activity; sid:1005001; rev:1;)
+alert ip [1.0.0.1/32] any -> $HOME_NET any (msg:"TEL354 R5 entrada desde IP de la lista negra"; threshold: type limit, track by_dst, count 1, seconds 10; classtype:misc-attack; sid:1005002; rev:1;)
+alert http $HOME_NET any -> any any (msg:"TEL354 R5 HTTP hacia dominio bloqueado (example.org)"; flow:established,to_server; http.host; dotprefix; content:".example.org"; nocase; endswith; classtype:trojan-activity; sid:1005200; rev:1;)
+alert tls $HOME_NET any -> any any (msg:"TEL354 R5 TLS hacia dominio bloqueado (example.org)"; flow:established,to_server; tls.sni; dotprefix; content:".example.org"; nocase; endswith; classtype:trojan-activity; sid:1005300; rev:1;)

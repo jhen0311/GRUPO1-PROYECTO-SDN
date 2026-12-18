@@ -1,0 +1,5 @@
+# R5 · Dominios bloqueados en el DNS del campus (RPZ de BIND en S-SERVICIOS) y vigilados por el IDS.
+# Uno por línea; bloquea el dominio y todos sus subdominios. # comenta.
+#
+# example.org es inofensivo y se marca como "malicioso" solo para la prueba: example.com debe resolver.
+example.org

@@ -100,6 +100,31 @@ public final class RegimenPrueba {
         fuera.put(16, 5);
         verificar(Regimen.core(fuera, servidores).size() == 2, "pabellón 16 fuera del plan: se ignora");
 
+        System.out.println("== R5: borde en el core con salida a Internet (WAN 4 con MAC, espejo 5)");
+        Regimen.Destino wan = new Regimen.Destino(null, "02:00:00:00:00:fd", 4, 5);
+        List<String> lista = Arrays.asList("203.0.113.7/32", "198.51.100.0/24", "1.0.0.1/32");
+        List<Regla> borde = Regimen.core(pab, servidores, wan, lista);
+        borde.stream().filter(x -> x.prioridad >= 190 && x.prioridad != 200 && x.prioridad != 205 && x.prioridad != 210)
+             .forEach(r -> System.out.println("    " + r));
+        verificar(borde.size() == 20 + 1 + 2 * lista.size(), "core + 190 + 2L: " + borde.size());
+        verificar(unicas(borde), "cookies únicas con el borde");
+        verificar(borde.stream().anyMatch(x -> x.prioridad == 190 && "02:00:00:00:00:fd".equals(x.macDestino)
+                                          && x.salida == 4 && x.espejo == 5), "190 reescribe la MAC hacia la WAN y copia al IDS");
+        verificar(borde.stream().filter(x -> x.prioridad == 195).allMatch(x -> x.salida == 5 && x.espejo == null),
+                  "195: lo que sale hacia una IP de la lista solo va al IDS");
+        verificar(borde.stream().filter(x -> x.prioridad == 220)
+                       .allMatch(x -> x.puertoEntrada == 4 && x.ipOrigen != null && x.salida == 5),
+                  "220: lo que entra por la WAN desde la lista solo va al IDS");
+        List<Regla> sinMac = Regimen.core(pab, servidores, new Regimen.Destino(null, null, 2, 0), lista);
+        verificar(sinMac.size() == 21, "sin MAC en la salida (core hacia el otro core): sin borde (" + sinMac.size() + ")");
+        List<String> grande = new ArrayList<>();
+        for (int i = 0; i < 300; i++) {
+            grande.add("203.0." + (i / 250) + "." + (i % 250) + "/32");
+        }
+        List<Regla> tope = Regimen.core(pab, servidores, wan, grande);
+        verificar(tope.size() == 21 + 2 * Regimen.BLOQUEO_MAX && unicas(tope),
+                  "lista de 300: se corta en " + Regimen.BLOQUEO_MAX + " y las cookies siguen únicas (" + tope.size() + ")");
+
         System.out.println(fallas == 0 ? "Resultado: todas las verificaciones pasan" : "Resultado: " + fallas + " fallas");
         System.exit(fallas == 0 ? 0 : 1);
     }

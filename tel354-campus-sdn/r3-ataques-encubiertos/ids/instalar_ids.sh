@@ -52,6 +52,8 @@ echo "=== Suricata"
 command -v suricata >/dev/null || DEBIAN_FRONTEND=noninteractive apt-get install -y suricata
 suricata -V
 install -m 644 local.rules /etc/suricata/rules/tel354.rules
+# R5 (v10.5): si ya hay firmas del borde (r5-perimetral/ids/r5.rules), se agregan al mismo archivo
+[ -f ../../r5-perimetral/ids/r5.rules ] && cat ../../r5-perimetral/ids/r5.rules >> /etc/suricata/rules/tel354.rules
 
 # Variables de las reglas: la red de usuarios, los recursos web y el servidor de gestión TI
 ARGS="-c /etc/suricata/suricata.yaml -S /etc/suricata/rules/tel354.rules"

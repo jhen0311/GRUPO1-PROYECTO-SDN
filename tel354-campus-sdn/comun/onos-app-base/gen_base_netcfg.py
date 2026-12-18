@@ -14,6 +14,9 @@ Dos cores (slice.env, piloto del LAB6): "cores", desde comun/config/topologia_sl
          MAC por el puerto 3, los de SW-C2 hacia SW-C2; resto de IPv4 -> Internet + espejo al IDS (5).
          v8: "salida" 0 en topologia_slice.json = sin salida por defecto (el slice no tiene puerto WAN
          en el bridge de SW-C1); la regla 190 no se instala y tampoco la copia del edge (E17)
+         R5 (v10.5): "salida" 4 (wan0, puerto interno hacia el NAT de SW-C1) con "salida_mac": la
+         190 reescribe la MAC de destino y M8 agrega el borde (195 y 220 por cada IP de
+         r5-perimetral/listas/ip_bloqueadas.txt; otra lista con BLOQUEO_IP=<archivo>)
   SW-C2  cada servidor 10.200.x.y/32 -> su MAC, su puerto + espejo al IDS (8), salvo el propio IDS
          (v8: el IDS cuelga del mismo puerto 8, que lleva el espejo E11 y sus alertas);
          plano de control igual que SW-C1; resto de IPv4 -> hacia SW-C1
@@ -64,6 +67,30 @@ def un_core(E):
             "destinos": [{"prefijo": "10.200.0.0/16", "mac": mac, "puerto": puerto}]}
 
 
+def lista_bloqueo():
+    """Prefijos IPv4 de la lista de bloqueo del borde (R5): uno por línea, # comenta, sin máscara = /32."""
+    import ipaddress
+    ruta = os.environ.get("BLOQUEO_IP", os.path.join(RAIZ, "r5-perimetral", "listas", "ip_bloqueadas.txt"))
+    if not os.path.exists(ruta):
+        return []
+    l = []
+    for linea in open(ruta, encoding="utf-8"):
+        x = linea.split("#")[0].strip()
+        if not x:
+            continue
+        try:
+            red = ipaddress.ip_network(x, strict=False)
+        except ValueError:
+            print(f"lista de bloqueo: se omite '{x}' (no es IPv4)", file=sys.stderr)
+            continue
+        if red.version != 4 or red.is_private or red.is_loopback or red.is_multicast:
+            print(f"lista de bloqueo: se omite {red} (no es una IP pública)", file=sys.stderr)
+            continue
+        if str(red) not in l:
+            l.append(str(red))
+    return l
+
+
 def dos_cores(E):
     T = json.load(open(os.path.join(RAIZ, "comun", "config", "topologia_slice.json"), encoding="utf-8"))
     sw, cores = T["switches"], T["cores"]
@@ -105,10 +132,14 @@ def dos_cores(E):
         defecto = {"puerto": cores[nombre]["salida"]}
         if nombre == "SW-C1" and espejos.get(nombre):
             defecto["espejo"] = espejos[nombre]
-        salida.append({"id": sw[nombre]["dpid"],
-                       "haciaCores": {sw[otro]["dpid"]: hacia(nombre, otro)},
-                       "destinos": destinos,
-                       "defecto": defecto})
+        core = {"id": sw[nombre]["dpid"],
+                "haciaCores": {sw[otro]["dpid"]: hacia(nombre, otro)},
+                "destinos": destinos,
+                "defecto": defecto}
+        if cores[nombre].get("salida_mac") and cores[nombre]["salida"] > 0:
+            defecto["mac"] = cores[nombre]["salida_mac"]          # R5: borde con NAT en el switch
+            core["bloqueo"] = lista_bloqueo()
+        salida.append(core)
     return {"cores": salida}
 
 

@@ -1,4 +1,4 @@
-# tel354-campus-sdn · Prototipo de la red de campus SDN (v10.4)
+# tel354-campus-sdn · Prototipo de la red de campus SDN (v10.5)
 
 Código del prototipo del Grupo 01 (TEL354, PUCP 2026-2): una red de campus Zero Trust con ONOS 2.7.0 como controlador, Open vSwitch con OpenFlow 1.3 como plano de datos y los servicios de identidad (FreeRADIUS, OpenLDAP, PostgreSQL y Kea). Ningún equipo tiene red hasta autenticarse con 802.1X; luego solo alcanza lo que permiten su rol y sus cursos, y su comportamiento se vigila para detectar y contener ataques internos.
 
@@ -12,7 +12,8 @@ Los módulos son **apps propias de ONOS** (bundles OSGi en Java 11) que usan sol
 | `r1-identidad/` | R1: M1 (802.1X, sesión, relay DHCP), FreeRADIUS, OpenLDAP, Kea y el cliente del host | [r1-identidad](r1-identidad/README.md) |
 | `r2-autorizacion/` | R2: M2 (matriz rol × recurso en la Tabla 1 y denegación) | [r2-autorizacion](r2-autorizacion/README.md) |
 | `r3-ataques-encubiertos/` | R3: M3, M4a, M5, M6 (auditoría) e IDS | [r3-ataques-encubiertos](r3-ataques-encubiertos/README.md) |
-| `r4-ddos/`, `r5-perimetral/` | R4 y R5: contemplados en el diseño, no implementados | [r4](r4-ddos/README.md) · [r5](r5-perimetral/README.md) |
+| `r4-ddos/` | R4: contemplado en el diseño, no implementado | [r4](r4-ddos/README.md) |
+| `r5-perimetral/` | R5 (v10.5): salida a Internet con NAT en sw-c1, bloqueo de IP (M8) y de dominios (DNS), firmas del IDS y listas actualizables | [r5](r5-perimetral/README.md) |
 | `scripts/` | Certificados, pruebas unitarias y servicios de prueba (DNS y recursos) | [scripts](scripts/README.md) |
 | `docs/` | Guías de despliegue y de pruebas, y registro de cambios | [docs](docs/README.md) |
 
@@ -34,7 +35,7 @@ El prototipo se despliega en el **slice del VNRT** (14 VMs). Todos los scripts t
 | VM | Función | Datos |
 |---|---|---|
 | vm-cluster | 3 ONOS + 3 Atomix (Docker), M6 | in-band 172.16.0.10 (host), .11–.13 (onos-1..3) |
-| sw-c1, sw-c2 | Cores (sw-c1 es además el bastión SSH) | LOCAL 172.16.0.21 y .22 |
+| sw-c1, sw-c2 | Cores (sw-c1 es además el bastión SSH y, desde la v10.5, el borde a Internet) | LOCAL 172.16.0.21 y .22 |
 | sw-a1, sw-a2 | Acceso de los pabellones 1 y 2 | LOCAL 172.16.0.23 y .24 |
 | s-identidad | FreeRADIUS, OpenLDAP, PostgreSQL | 10.200.3.10, .11, .12 |
 | s-servicios | Kea DHCP, DNS, gestión TI | 10.200.0.13, .14, .5 |
@@ -107,13 +108,16 @@ El orden importa: `api → base → m1 → m2 → m3 → m4a → m5` (cada app d
 
 **9. Hosts.** Dejar la interfaz de datos sin IP (`ip addr flush dev ens4 scope global`). En las Kali, declarar la gestión con `echo eth0 > /etc/tel354/if_gestion` y usar `eth1`.
 
+**10. Borde de R5 (v10.5).** En sw-c1, `bash r5-perimetral/borde_sw_c1.sh` (puerto interno `wan0` y NAT; antes de instalar `tel354.base` o después, da igual). En ids-suricata, `bash r5-perimetral/ids/cargar_r5.sh`; en s-servicios, `bash r5-perimetral/dns/rpz.sh`. Para actualizar las listas, en sw-c1: `python3 r5-perimetral/actualizar_listas.py`. Detalle y pruebas: [`docs/GUIA_R5_BORDE_v10.5.md`](docs/GUIA_R5_BORDE_v10.5.md).
+
 ### Comprobación
 
 | Dónde | Comando | Esperado |
 |---|---|---|
 | vm-cluster | `bash comun/cluster/cluster.sh estado` | 3 nodos READY y 4 switches disponibles |
 | vm-cluster | `onos-cli 1 "apps -a -s"` | `tel354.api`, `base`, `m1`, `m2`, `m3`, `m4a` y `m5` ACTIVE |
-| vm-cluster | `onos-cli todos tel354:base` | Acceso: 7/7 reglas y 2/2 meters; cores: 33 y 32 reglas |
+| vm-cluster | `onos-cli todos tel354:base` | Acceso: 7/7 reglas y 2/2 meters; SW-C2 33 reglas y SW-C1 32 + 1 + 2L (35 con la lista de prueba de R5) |
+| sw-c1 | `bash r5-perimetral/borde_sw_c1.sh --estado` | `wan0` en el puerto 4 y las reglas 190, 195 y 220 |
 | sw-a1 | `ovs-ofctl -O OpenFlow13 dump-flows br0 \| grep -c cookie` | 30 entradas sin sesiones |
 | s-identidad, s-servicios | `systemctl is-active postgresql slapd freeradius` / `kea-dhcp4-server named` | `active` |
 
@@ -124,6 +128,8 @@ En un host (cuentas de prueba: `alumno01`…`alumno20`, `docente01`…, `jp01`�
 ```bash
 bash r1-identidad/host/login.sh ens4          # eth1 en las Kali; pide usuario y clave
 curl -s http://10.200.1.10:443/               # Campus Virtual: permitido a casi todos los roles
+ping -c 2 1.1.1.1                             # R5: Internet, solo con sesión
+python3 r5-perimetral/pruebas/pruebas_r5.py   # R5: salida, bloqueo de IP y de dominios
 bash r1-identidad/host/logout.sh ens4
 ```
 

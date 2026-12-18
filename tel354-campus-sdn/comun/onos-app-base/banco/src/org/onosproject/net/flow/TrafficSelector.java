@@ -14,6 +14,7 @@ public interface TrafficSelector {
         Builder matchVlanId(VlanId v);
         Builder matchEthType(short t);
         Builder matchIPDst(IpPrefix p);
+        Builder matchIPSrc(IpPrefix p);
         TrafficSelector build();
     }
 }

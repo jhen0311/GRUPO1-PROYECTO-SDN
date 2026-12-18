@@ -32,6 +32,9 @@ import java.util.Map;
  *               "destinos": [{"prefijo": "10.200.0.0/16", "puerto": 2}, ...],
  *               "defecto": {"puerto": 4, "espejo": 5}}, ...]
  * </pre>
+ * R5 (borde): si "defecto" trae "mac", el puerto es la WAN del core (puerto interno hacia el NAT
+ * del propio switch) y la regla 190 reescribe la MAC de destino. Ese core acepta además
+ * "bloqueo": ["203.0.113.7/32", ...], la lista de IP maliciosas que el borde corta en ambos sentidos.
  * Cada destino admite "mac" (se reescribe la MAC de destino) y "espejo" (copia hacia el IDS).
  * "haciaCores" fija el puerto hacia cada otro core (si falta, se toma del enlace descubierto).
  */
@@ -64,12 +67,20 @@ public class BaseConfig extends Config<ApplicationId> {
         public final List<DestinoCfg> destinos;
         public final Map<String, Integer> haciaCores;
         public final DestinoCfg defecto;
+        /** R5: prefijos IPv4 bloqueados en el borde (vacía si no hay). */
+        public final List<String> bloqueo;
 
         public CoreCfg(String id, List<DestinoCfg> destinos, Map<String, Integer> haciaCores, DestinoCfg defecto) {
+            this(id, destinos, haciaCores, defecto, new ArrayList<>());
+        }
+
+        public CoreCfg(String id, List<DestinoCfg> destinos, Map<String, Integer> haciaCores, DestinoCfg defecto,
+                       List<String> bloqueo) {
             this.id = id;
             this.destinos = destinos;
             this.haciaCores = haciaCores;
             this.defecto = defecto;
+            this.bloqueo = bloqueo;
         }
     }
 
@@ -122,7 +133,8 @@ public class BaseConfig extends Config<ApplicationId> {
                 }
                 JsonNode def = c.path("defecto");
                 DestinoCfg defecto = def.isObject() ? destino(def) : null;
-                v.cores.add(new CoreCfg(c.path("id").asText(), destinos(c.path("destinos")), hacia, defecto));
+                v.cores.add(new CoreCfg(c.path("id").asText(), destinos(c.path("destinos")), hacia, defecto,
+                                        prefijos(c.path("bloqueo"))));
             }
         }
         return v;
@@ -136,6 +148,34 @@ public class BaseConfig extends Config<ApplicationId> {
             }
         }
         return l;
+    }
+
+    /** Prefijos IPv4 válidos de una lista (sin máscara = /32); los inválidos y repetidos se omiten. */
+    static List<String> prefijos(JsonNode lista) {
+        List<String> l = new ArrayList<>();
+        if (!lista.isArray()) {
+            return l;
+        }
+        for (JsonNode x : lista) {
+            String p = x.asText("").trim();
+            if (!p.contains("/")) {
+                p = p + "/32";
+            }
+            if (p.matches("(\\d{1,3}\\.){3}\\d{1,3}/\\d{1,2}") && valido(p) && !l.contains(p)) {
+                l.add(p);
+            }
+        }
+        return l;
+    }
+
+    private static boolean valido(String p) {
+        String[] a = p.split("/");
+        for (String o : a[0].split("\\.")) {
+            if (Integer.parseInt(o) > 255) {
+                return false;
+            }
+        }
+        return Integer.parseInt(a[1]) <= 32;
     }
 
     private static DestinoCfg destino(JsonNode x) {

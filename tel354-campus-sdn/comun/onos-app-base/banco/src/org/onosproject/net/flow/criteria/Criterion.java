@@ -2,5 +2,5 @@
 package org.onosproject.net.flow.criteria;
 
 public interface Criterion {
-    enum Type { IN_PORT, VLAN_VID, ETH_TYPE, IPV4_DST }
+    enum Type { IN_PORT, VLAN_VID, ETH_TYPE, IPV4_DST, IPV4_SRC }
 }

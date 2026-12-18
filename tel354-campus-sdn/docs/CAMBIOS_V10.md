@@ -186,3 +186,19 @@ Despliegue (sin sesiones abiertas): S-SERVICIOS `setup_kea.sh` y borrar los leas
 | C5 | ONOS con `--init` (el SIGTERM llega a ONOS: `docker stop` deja de ser una caída abrupta) y heap fijo (`ONOS_JAVA_OPTS`, `-Xmx1536m`); `cluster.sh recrear onos-N` lo aplica de a una instancia | `comun/cluster/cluster.sh`, `slice.env` | **No aplicado**: se aplica antes de una prueba de estrés (T2) |
 
 Pruebas sin slice: `probar_unitarias.sh` 7 de 7, `banco.sh` 52/52 y `probar_host.sh` sin fallos.
+
+## v10.5 · R5: borde de SW-C1 (16/12/2026)
+
+| # | Cambio | Archivos |
+|---|---|---|
+| R5-1 | Salida a Internet: `wan0`, puerto interno 4 de br0 en SW-C1, y NAT de Linux por `ens3` (sin puentear interfaces físicas). La 190 de M8 reescribe la MAC hacia `wan0` y copia al IDS | `r5-perimetral/borde_sw_c1.sh`, `topologia_slice.json`, `gen_base_netcfg.py`, `Regimen.java`, `BaseManager.java` |
+| R5-2 | Bloqueo de IP en el borde: 195 (hacia) y 220 (desde) por cada IP de la lista, solo al IDS; tope 256; coincidencia por IP de origen | `Regimen.java`, `Regla.java`, `Traductor.java`, `BaseConfig.java` |
+| R5-3 | Bloqueo de dominios con RPZ en BIND | `r5-perimetral/dns/rpz.sh` |
+| R5-4 | Firmas del borde (1005001, 1005002, 1005200, 1005300); trojan-activity → FIRMA_MALICIOSA → M5 | `r5-perimetral/ids/`, `instalar_ids.sh` |
+| R5-5 | Listas actualizables (locales + Feodo Tracker) y reparto desde SW-C1 | `r5-perimetral/actualizar_listas.py`, `listas/` |
+| R5-6 | Ruta por defecto del host por el gateway del rol al hacer login | `login.sh`, `wpa_accion.sh` |
+| — | `ovs_switch.sh` y `mapear_enlaces.py` saltan los puertos internos | `comun/topo/slice/` |
+| R5-7 | DNS del borde: BIND solo por IPv4 y reenvío a 8.8.8.8 (el slice no sale por IPv6); los dominios bloqueados dan NXDOMAIN sin esperar la resolución | `r5-perimetral/dns/rpz.sh` |
+| P1 | Persistencia de la red de los servidores: `red_servidor.sh` instala `tel354-red-datos.timer`, que reaplica IP, rutas y ARP fijo al arrancar y cada 60 s. Hallazgo del 17/12/2026: el IDS había perdido el ARP del gateway y sus alertas no llegaban a ONOS | `comun/topo/slice/red_servidor.sh` |
+
+Pruebas sin slice: `RegimenPrueba` con el borde y `banco.sh` 56/56 (escenario E19). Guía: [`GUIA_R5_BORDE_v10.5.md`](GUIA_R5_BORDE_v10.5.md).

@@ -1,0 +1,7 @@
+# R5 · IP bloqueadas a mano en el borde (una por línea; sin máscara = /32; # comenta).
+# Van primero en la lista final, antes que las de la fuente pública (actualizar_listas.py).
+# Solo IPv4 públicas: las privadas se omiten (gen_base_netcfg.py y actualizar_listas.py).
+#
+# 1.0.0.1 es el DNS secundario de Cloudflare, una IP inofensiva que se marca como "maliciosa"
+# solo para la prueba: 1.1.1.1 (el primario, misma empresa) debe seguir respondiendo.
+1.0.0.1
