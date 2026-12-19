@@ -12,7 +12,7 @@ Los módulos son **apps propias de ONOS** (bundles OSGi en Java 11) que usan sol
 | `r1-identidad/` | R1: M1 (802.1X, sesión, relay DHCP), FreeRADIUS, OpenLDAP, Kea y el cliente del host | [r1-identidad](r1-identidad/README.md) |
 | `r2-autorizacion/` | R2: M2 (matriz rol × recurso en la Tabla 1 y denegación) | [r2-autorizacion](r2-autorizacion/README.md) |
 | `r3-ataques-encubiertos/` | R3: M3, M4a, M5, M6 (auditoría) e IDS | [r3-ataques-encubiertos](r3-ataques-encubiertos/README.md) |
-| `r4-ddos/` | R4: contemplado en el diseño, no implementado | [r4](r4-ddos/README.md) |
+| `r4-ddos/` | R4 (v10.6.1): M4b detecta la tasa hacia cada servidor y limita a los orígenes (regla 120) o el agregado (350) | [r4](r4-ddos/README.md) |
 | `r5-perimetral/` | R5 (v10.5): salida a Internet con NAT en sw-c1, bloqueo de IP (M8) y de dominios (DNS), firmas del IDS y listas actualizables | [r5](r5-perimetral/README.md) |
 | `scripts/` | Certificados, pruebas unitarias y servicios de prueba (DNS y recursos) | [scripts](scripts/README.md) |
 | `docs/` | Guías de despliegue y de pruebas, y registro de cambios | [docs](docs/README.md) |
@@ -26,6 +26,7 @@ Los módulos son **apps propias de ONOS** (bundles OSGi en Java 11) que usan sol
 | M3 | `tel354.m3` | `r3-ataques-encubiertos/onos-app-m3` | Contadores de las reglas vigiladas |
 | M4a | `tel354.m4a` | `r3-ataques-encubiertos/onos-app-m4a` | Ventanas deslizantes y alertas del IDS |
 | M5 | `tel354.m5` | `r3-ataques-encubiertos/onos-app-m5` | Contención N0–N3, REST y consola de TI |
+| M4b | `tel354.m4b` | `r4-ddos/onos-app-m4b` | R4: tasa hacia los servidores, límites 120 y 350 con meters |
 | M6 | servicio Python | `r3-ataques-encubiertos/m6-auditoria` | Auditoría en `auth_log` |
 
 ## Entorno

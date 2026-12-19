@@ -1,0 +1,17 @@
+{
+  "apps": {
+    "tel354.m4b": {
+      "r4": {
+        "modo": "ACTIVO",
+        "periodoSeg": 5,
+        "victimaPps": 6000, "victimaMbps": 30, "k": 3.0, "alfa": 0.2, "aprendizajeMax": 0.5, "techo": 1.5,
+        "muestrasMinimas": 6, "muestrasAlarma": 2,
+        "origenPps": 2500, "origenMbps": 10, "limiteOrigenPps": 1000,
+        "muestrasEscalar": 2, "limiteVictimaPps": 4000,
+        "muestrasCalma": 3, "idleSeg": 30,
+        "protegidos": ["10.200.0.0/16"],
+        "reservaLocal": 16
+      }
+    }
+  }
+}
